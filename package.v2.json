@@ -1540,14 +1540,14 @@
       "v2.0.0": "兼容v2及v3"
     }
   },
-  "MediaServerNotifyPlus": {
+  "MediaServerNotifyPro": {
     "v3": false,
-    "name": "媒体库通知",
-    "description": "极简配置可自定义的媒体库通知消息",
-    "labels": "消息通知,媒体库,自定义模板",
+    "name": "媒体库通知 Pro",
+    "description": "支持 Telegram 富文本卡片的媒体库通知",
+    "labels": "消息通知,媒体库,Telegram,自定义模板",
     "version": "2.1.4",
-    "icon": "mediaplay.png",
-    "author": "changzhanghs",
+    "icon": "mediaplaypro.png",
+    "author": "Hazard804",
     "level": 1,
     "release": true,
     "system_version": ">=2.0.0,<3.0.0",
