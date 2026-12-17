@@ -177,6 +177,20 @@ def normalize_field_configs(value: Any) -> Dict[str, List[Dict[str, Any]]]:
     return normalized
 
 
+def format_progress_bar(value: Any) -> str:
+    """把百分比进度转成 Telegram 友好的字符进度条，无法解析时原样返回。"""
+    text = str(value or "").strip()
+    if not text.endswith("%"):
+        return text
+    try:
+        percentage = float(text[:-1].strip())
+    except ValueError:
+        return text
+    percentage = max(0.0, min(100.0, percentage))
+    filled = int(round(percentage / 10))
+    return f"{'▰' * filled}{'▱' * (10 - filled)} {text}"
+
+
 def merge_ip_location(ip: Any, location: Any) -> str:
     """把 IP 与归属地合成一个可通知字段，避免界面出现两个重复选项。"""
     address = str(ip or "").strip()
@@ -250,15 +264,19 @@ class FieldTemplateRenderer:
     def __init__(self, field_configs: Mapping[str, List[Mapping[str, Any]]]) -> None:
         self._field_configs = normalize_field_configs(dict(field_configs))
 
-    def render(self, action: str, context: Mapping[str, Any]) -> Tuple[str, str]:
-        if action not in ACTION_LABELS:
-            raise TemplateError(f"未知通知类型：{action}")
+    def _render_title(self, action: str, context: Mapping[str, Any]) -> str:
         title = self._event_heading(action, context)
         display_name = str(context.get("display_name") or "").strip()
         if display_name and action not in {"auth_success", "auth_failed", "test"}:
             # MoviePilot 会以大号标题样式渲染 title；媒体名放在第二行即可
             # 获得与事件标题一致的醒目层级，同时保留正文的自定义字段布局。
             title = f"{title}\n{display_name}"
+        return title
+
+    def render(self, action: str, context: Mapping[str, Any]) -> Tuple[str, str]:
+        if action not in ACTION_LABELS:
+            raise TemplateError(f"未知通知类型：{action}")
+        title = self._render_title(action, context)
         detail_lines: List[str] = []
         for row in self._field_configs[action]:
             if not row.get("enabled"):
@@ -274,6 +292,50 @@ class FieldTemplateRenderer:
             else:
                 detail_lines.append(f"{meta['icon']} {label}：{value}")
         return title, "\n".join(detail_lines).strip()
+
+    def render_card(self, action: str, context: Mapping[str, Any]) -> Dict[str, Any]:
+        """生成与渠道无关的结构化卡片数据，由 V3 适配层转成 NotificationContent。"""
+        if action not in ACTION_LABELS:
+            raise TemplateError(f"未知通知类型：{action}")
+        fields: List[Dict[str, Any]] = []
+        blocks: List[Dict[str, Any]] = []
+        for row in self._field_configs[action]:
+            if not row.get("enabled"):
+                continue
+            key = str(row["key"])
+            value = str(context.get(key) or "").strip()
+            if not value:
+                continue
+            meta = FIELD_CATALOG[key]
+            label = str(row.get("label") or meta["label"]).strip()
+            display_label = f"{meta['icon']} {label}".strip()
+            if meta.get("style") == "block":
+                blocks.append({
+                    "title": display_label,
+                    "text": value,
+                    "collapsed": True,
+                })
+                continue
+            if key == "progress":
+                value = format_progress_bar(value)
+            fields.append({
+                "label": display_label,
+                "value": value,
+                "full_width": key in {"season_episode", "actors", "ip", "time"} or len(value) > 18,
+            })
+        links: List[Dict[str, str]] = []
+        tmdb_url = str(context.get("tmdb_url") or "").strip()
+        if action not in {"auth_success", "auth_failed", "test"} and tmdb_url.startswith(
+            ("http://", "https://")
+        ):
+            links.append({"label": "TMDB 详情", "url": tmdb_url})
+        return {
+            "title": self._render_title(action, context),
+            "fields": fields,
+            "blocks": blocks,
+            "links": links,
+            "footer": "媒体库通知",
+        }
 
     @staticmethod
     def _event_heading(action: str, context: Mapping[str, Any]) -> str:
@@ -703,6 +765,12 @@ class MediaServerNotifyCore:
         with self._condition:
             if not allow_stopped and not self._context_is_current(context):
                 return
+        self._post_context(action, context, title, body)
+
+    def _post_context(
+        self, action: str, context: Mapping[str, Any], title: str, body: str
+    ) -> None:
+        """默认按普通通知发送；V3 适配层会覆盖为结构化富通知。"""
         self.post_message(
             mtype=self._notification_type,
             title=title,

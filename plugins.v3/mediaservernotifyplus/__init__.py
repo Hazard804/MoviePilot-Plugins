@@ -13,6 +13,19 @@ from app.sdk.network import WebUtils
 from app.sdk.plugin import _PluginBase
 from app.sdk.services import MediaServerHelper
 
+try:
+    from app.sdk.notification import (
+        NotificationBlock,
+        NotificationContent,
+        NotificationField,
+        NotificationLink,
+    )
+except ImportError:  # 兼容尚未提供结构化通知的旧 V3 宿主
+    NotificationBlock = None
+    NotificationContent = None
+    NotificationField = None
+    NotificationLink = None
+
 from .core import MediaServerNotifyCore, build_library_records, merge_ip_location
 
 
@@ -22,7 +35,7 @@ class MediaServerNotifyPlus(MediaServerNotifyCore, _PluginBase):
     plugin_name = "媒体库通知"
     plugin_desc = "极简配置可自定义的媒体库通知消息"
     plugin_icon = "mediaplay.png"
-    plugin_version = "3.1.3"
+    plugin_version = "3.2.0"
     plugin_author = "changzhanghs"
     author_url = "https://github.com/changzhanghs"
     plugin_config_prefix = "mediaservernotifyplus_"
@@ -38,6 +51,59 @@ class MediaServerNotifyPlus(MediaServerNotifyCore, _PluginBase):
     @eventmanager.register(EventType.WebhookMessage)
     def send(self, event: Event) -> None:
         self.handle_webhook(event)
+
+    def _build_rich_content(self, action: str, context: Dict[str, Any]) -> Any:
+        """把共享核心生成的卡片数据转换为宿主结构化通知。"""
+        if NotificationContent is None:
+            return None
+        try:
+            card = self._renderer.render_card(action, context)
+            return NotificationContent(
+                title=card["title"],
+                fields=[
+                    NotificationField(
+                        label=row["label"],
+                        value=row["value"],
+                        full_width=bool(row.get("full_width")),
+                    )
+                    for row in card["fields"]
+                ],
+                blocks=[
+                    NotificationBlock(
+                        title=row.get("title"),
+                        text=row.get("text"),
+                        collapsed=bool(row.get("collapsed")),
+                    )
+                    for row in card["blocks"]
+                ],
+                links=[
+                    NotificationLink(label=row["label"], url=row["url"])
+                    for row in card["links"]
+                ],
+                footer=card.get("footer"),
+            )
+        except Exception as error:
+            logger.debug(f"构建结构化通知失败，将回退纯文本：{error}")
+            return None
+
+    def _post_context(
+        self, action: str, context: Dict[str, Any], title: str, body: str
+    ) -> None:
+        """优先发送渠道无关的结构化卡片，让 Telegram 渲染富文本版式。"""
+        content = self._build_rich_content(action, context)
+        if content is not None:
+            try:
+                self.post_message(
+                    mtype=self._notification_type,
+                    title=title,
+                    text=content.plain_text(),
+                    rich_content=content,
+                    image=context.get("_image"),
+                )
+                return
+            except Exception as error:
+                logger.debug(f"发送结构化通知失败，回退纯文本：{error}")
+        super()._post_context(action, context, title, body)
 
     def _server_options(self) -> List[Dict[str, str]]:
         try:

@@ -48,17 +48,30 @@ export function createPreviewSample() {
   }
 }
 
+function formatPreviewProgress(value) {
+  const text = String(value || '').trim()
+  if (!text.endsWith('%')) return text
+  const percentage = Number(text.slice(0, -1).trim())
+  if (!Number.isFinite(percentage)) return text
+  const filled = Math.round(Math.max(0, Math.min(100, percentage)) / 10)
+  return `${'▰'.repeat(filled)}${'▱'.repeat(10 - filled)} ${text}`
+}
+
 export function buildPreviewRows(fieldRows, sample, selectedServer = '') {
   if (!sample) return []
   return fieldRows.filter(row => row.enabled).map(row => {
     const meta = previewFieldMeta[row.key]
-    const value = row.key === 'server' && selectedServer ? selectedServer : sample.fields[row.key]
+    const rawValue = row.key === 'server' && selectedServer ? selectedServer : sample.fields[row.key]
+    const block = Boolean(meta?.block)
+    let value = String(rawValue || '').trim()
+    if (row.key === 'progress') value = formatPreviewProgress(value)
     return {
       key: row.key,
       icon: meta?.icon || '',
       label: String(row.label || meta?.label || row.key).trim(),
-      value: String(value || '').trim(),
-      block: Boolean(meta?.block),
+      value,
+      block,
+      fullWidth: !block && (['actors', 'ip', 'time'].includes(row.key) || value.length > 18),
     }
   }).filter(row => row.value)
 }

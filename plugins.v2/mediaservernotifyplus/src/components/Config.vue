@@ -154,17 +154,20 @@ function enabledFieldCount(action) {
                 <div class="notification-card__heading"><span aria-hidden="true">{{ previewActionIcons[activeAction] }}</span>{{ previewHeading }}</div>
                 <div v-if="showsMedia" class="notification-card__media">{{ previewSample.mediaName }}</div>
                 <div class="notification-card__rows">
-                  <div v-for="row in previewRows" :key="row.key" class="preview-row" :class="{ 'preview-row--block': row.block }">
+                  <div v-for="row in previewRows" :key="row.key" class="preview-row" :class="{ 'preview-row--block': row.block, 'preview-row--wide': row.fullWidth }">
                     <span class="preview-row__icon" aria-hidden="true">{{ row.icon }}</span>
                     <div class="preview-row__text">
-                      <template v-if="row.block"><span>{{ row.label }}</span><p>{{ row.value }}</p></template>
-                      <template v-else>{{ row.label }}：{{ row.value }}</template>
+                      <span class="preview-row__label">{{ row.label }}</span>
+                      <blockquote v-if="row.block" class="preview-row__quote">{{ row.value }}</blockquote>
+                      <strong v-else class="preview-row__value">{{ row.value }}</strong>
                     </div>
                   </div>
+                  <div v-if="showsMedia" class="preview-links"><span>🔗 TMDB 详情</span></div>
+                  <div class="preview-footer">媒体库通知</div>
                 </div>
               </div>
             </div>
-            <p class="preview-note">仅用于展示排版，不会发送通知。</p>
+            <p class="preview-note">仅用于展示排版，不会发送通知。V3 的 Telegram 会渲染为封面、字段表格与可折叠引用。</p>
           </div>
 
           <div class="fields-pane">
@@ -291,7 +294,7 @@ function enabledFieldCount(action) {
 
           <div class="info-panel" role="note">
             <VIcon class="info-panel__icon" icon="mdi-information-outline" size="20" />
-            <div class="info-panel__content">消息渠道遵循 MoviePilot 全局设置，通知类型固定为“媒体服务器”。</div>
+            <div class="info-panel__content">消息渠道遵循 MoviePilot 全局设置，通知类型固定为“媒体服务器”。V3.3.6+ 的 Telegram 会自动使用结构化富文本卡片。</div>
           </div>
         </VCardText>
         <VCardActions class="dialog-actions"><span>设置随主页面一起保存</span><VBtn color="primary" variant="flat" @click="settingsOpen = false">完成</VBtn></VCardActions>
@@ -341,11 +344,17 @@ h1 { margin: 3px 0 4px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; le
 .notification-card__heading span { flex: none; }
 .notification-card__media { margin-top: 4px; font-size: 23px; line-height: 1.35; }
 .notification-card__rows { margin-top: 14px; }
-.preview-row { display: grid; grid-template-columns: 23px minmax(0, 1fr); align-items: start; gap: 5px; color: #aaa8ac; font-size: 14px; line-height: 1.5; }
+.preview-row { display: grid; grid-template-columns: 23px minmax(0, 1fr); align-items: start; gap: 5px; padding: 5px 0; color: #aaa8ac; font-size: 14px; line-height: 1.5; border-top: 1px solid rgba(255, 255, 255, .055); }
 .preview-row__icon { line-height: 1.5; }
-.preview-row__text { min-width: 0; overflow-wrap: anywhere; }
-.preview-row--block { margin-top: 3px; }
-.preview-row--block p { margin: 1px 0 0; line-height: 1.65; }
+.preview-row__text { display: grid; grid-template-columns: minmax(78px, auto) minmax(0, 1fr); align-items: baseline; gap: 10px; min-width: 0; }
+.preview-row--wide .preview-row__text { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.preview-row__label { color: #8e8e93; font-size: 13px; }
+.preview-row__value { min-width: 0; overflow-wrap: anywhere; color: #f2f2f2; font-size: 14px; font-weight: 650; }
+.preview-row--block { padding-top: 8px; }
+.preview-row--block .preview-row__label { font-weight: 650; }
+.preview-row__quote { grid-column: 1 / -1; margin: 2px 0 0; padding: 8px 11px; overflow: hidden; color: #c9c9ce; font-size: 13px; line-height: 1.65; border-left: 3px solid #4c5563; border-radius: 6px; background: rgba(255, 255, 255, .045); }
+.preview-links { margin-top: 8px; padding-top: 10px; color: #74b6ff; font-size: 13px; border-top: 1px solid rgba(255, 255, 255, .075); }
+.preview-footer { margin-top: 10px; color: #6f6f75; font-size: 11px; line-height: 1.4; }
 .preview-note { margin: 9px 2px 0; color: rgba(var(--v-theme-on-surface), .5); font-size: 11px; }
 .page-actions { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; padding: 14px 0 6px; background: rgb(var(--v-theme-surface)); }
 .save-hint { display: flex; align-items: center; gap: 7px; color: rgba(var(--v-theme-on-surface), .58); font-size: 12px; }
