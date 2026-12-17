@@ -4,8 +4,8 @@
 
 ## 版本
 
-- MoviePilot V2：`2.1.4`
-- MoviePilot V3：`3.2.0`
+- MoviePilot V2：`2.1.5`
+- MoviePilot V3：`3.2.1`
 - 插件 ID：`MediaServerNotifyPro`
 - MoviePilot 通知类型固定为“媒体服务器”，消息渠道遵循 MoviePilot 全局设置。
 
@@ -25,7 +25,7 @@
 
 事件标题和媒体名称为固定头部，不参与字段排序。
 
-在 MoviePilot V3.3.6 及以上，插件会发送宿主的结构化通知，由 Telegram 等渠道按能力渲染：
+在 MoviePilot V3.3.5 及以上，插件会发送富文本卡片：V3.3.6+ 使用宿主结构化通知，V3.3.5 使用宿主 `rich_message` 受限 HTML，由 Telegram 等渠道按能力渲染：
 
 - 封面图置顶，事件标题与媒体名称为大号标题；
 - 季集、评分、服务器、进度等字段为成对表格，较长内容自动整行显示；

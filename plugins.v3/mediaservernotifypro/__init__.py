@@ -20,13 +20,22 @@ try:
         NotificationField,
         NotificationLink,
     )
-except ImportError:  # 兼容尚未提供结构化通知的旧 V3 宿主
+    _HAS_FULL_NOTIFICATION = True
+    _HAS_LEGACY_RICH_MESSAGE = False
+except ImportError:
     NotificationBlock = None
     NotificationContent = None
     NotificationField = None
     NotificationLink = None
+    _HAS_FULL_NOTIFICATION = False
+    try:
+        # MoviePilot 3.3.5 已支持 Telegram 富消息，但结构化通知模型只含标题与段落。
+        from app.schemas.message import NotificationBlock, NotificationContent
+        _HAS_LEGACY_RICH_MESSAGE = True
+    except ImportError:
+        _HAS_LEGACY_RICH_MESSAGE = False
 
-from .core import MediaServerNotifyCore, build_library_records, merge_ip_location
+from .core import MediaServerNotifyCore, build_library_records, merge_ip_location, render_card_html
 
 
 class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
@@ -35,7 +44,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
     plugin_name = "媒体库通知 Pro"
     plugin_desc = "支持 Telegram 富文本卡片的媒体库通知"
     plugin_icon = "mediaplaypro.png"
-    plugin_version = "3.2.0"
+    plugin_version = "3.2.1"
     plugin_author = "Hazard804"
     author_url = "https://github.com/Hazard804"
     plugin_config_prefix = "mediaservernotifypro_"
@@ -54,7 +63,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
 
     def _build_rich_content(self, action: str, context: Dict[str, Any]) -> Any:
         """把共享核心生成的卡片数据转换为宿主结构化通知。"""
-        if NotificationContent is None:
+        if not _HAS_FULL_NOTIFICATION or NotificationContent is None:
             return None
         try:
             card = self._renderer.render_card(action, context)
@@ -89,7 +98,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
     def _post_context(
         self, action: str, context: Dict[str, Any], title: str, body: str
     ) -> None:
-        """优先发送渠道无关的结构化卡片，让 Telegram 渲染富文本版式。"""
+        """优先发送结构化富卡片，让 Telegram 渲染富文本版式。"""
         content = self._build_rich_content(action, context)
         if content is not None:
             try:
@@ -103,6 +112,22 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
                 return
             except Exception as error:
                 logger.debug(f"发送结构化通知失败，回退纯文本：{error}")
+        if _HAS_LEGACY_RICH_MESSAGE:
+            try:
+                card = self._renderer.render_card(action, context)
+                rich_html = render_card_html(card, str(context.get("_image") or ""))
+                if rich_html:
+                    self.post_message(
+                        mtype=self._notification_type,
+                        title=title,
+                        text=body,
+                        rich_message=rich_html,
+                        rich_message_format="html",
+                        image=context.get("_image"),
+                    )
+                    return
+            except Exception as error:
+                logger.debug(f"发送 3.3.5 富文本卡片失败，回退纯文本：{error}")
         super()._post_context(action, context, title, body)
 
     def _server_options(self) -> List[Dict[str, str]]:

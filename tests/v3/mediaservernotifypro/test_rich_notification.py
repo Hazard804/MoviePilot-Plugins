@@ -7,6 +7,7 @@ from app.plugins.mediaservernotifypro.core import (
     FieldTemplateRenderer,
     default_field_configs,
     format_progress_bar,
+    render_card_html,
 )
 from app.schemas.types import MessageType
 from app.sdk.notification import (
@@ -119,6 +120,41 @@ def test_v3_builds_host_notification_content_and_posts_rich_message():
     assert kwargs["text"] == content.plain_text()
     assert kwargs["image"] == "https://image.tmdb.org/t/p/w500/poster.jpg"
     assert "link" not in kwargs
+
+
+def test_legacy_335_rich_message_html_uses_table_and_collapsible_quote():
+    card = FieldTemplateRenderer(default_field_configs()).render_card("library_added", _sample())
+    source = render_card_html(card, "https://image.tmdb.org/t/p/w500/poster.jpg")
+    assert source.startswith('<img src="https://image.tmdb.org/t/p/w500/poster.jpg">')
+    assert "<h3>📂 已入库 1 个文件<br>兰香如故 (2026)</h3>" in source
+    assert "<table bordered striped compact><tbody>" in source
+    assert "<blockquote expandable><b>📖 剧情简介</b><br>一段剧情简介。</blockquote>" in source
+    assert '<a href="https://www.themoviedb.org/tv/123">TMDB 详情</a>' in source
+    assert "<footer>媒体库通知 Pro</footer>" in source
+
+    unsafe = dict(_sample(), overview="<script>@all</script>")
+    escaped = render_card_html(
+        FieldTemplateRenderer(default_field_configs()).render_card("library_added", unsafe)
+    )
+    assert "<script>" not in escaped
+    assert "&lt;script&gt;@" in escaped and "@\u200b" in escaped
+
+
+def test_v3_335_posts_rich_message_html_when_full_structural_sdk_missing(monkeypatch):
+    import app.plugins.mediaservernotifypro as plugin_module
+
+    plugin = _plugin()
+    plugin.post_message = Mock()
+    monkeypatch.setattr(plugin_module, "_HAS_FULL_NOTIFICATION", False)
+    monkeypatch.setattr(plugin_module, "_HAS_LEGACY_RICH_MESSAGE", True)
+    plugin._post_context("playback_stopped", _sample(), "标题", "纯文本")
+    kwargs = plugin.post_message.call_args.kwargs
+    assert kwargs["rich_message_format"] == "html"
+    assert "<h3>⏹️ 停止播放<br>兰香如故 (2026)</h3>" in kwargs["rich_message"]
+    assert "▰▰▰▰▰▰▰▱▱▱ 72.4%" in kwargs["rich_message"]
+    assert kwargs["text"] == "纯文本"
+    assert kwargs["image"] == "https://image.tmdb.org/t/p/w500/poster.jpg"
+    assert "rich_content" not in kwargs
 
 
 def test_v3_falls_back_to_plain_message_when_rich_content_is_unavailable(monkeypatch):

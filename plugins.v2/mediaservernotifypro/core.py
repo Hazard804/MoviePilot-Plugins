@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import html
 import threading
 import time
 from typing import Any, Dict, List, Mapping, Optional, Tuple
@@ -189,6 +190,92 @@ def format_progress_bar(value: Any) -> str:
     percentage = max(0.0, min(100.0, percentage))
     filled = int(round(percentage / 10))
     return f"{'▰' * filled}{'▱' * (10 - filled)} {text}"
+
+
+def render_card_html(card: Mapping[str, Any], image_url: str = "") -> str:
+    """把结构化卡片数据渲染为 Telegram Rich Message 受限 HTML。
+
+    供 MoviePilot 3.3.5 这类已支持 ``rich_message`` HTML、但尚无新版
+    ``NotificationContent.fields`` 的宿主使用，样式与新版宿主保持一致。
+    """
+
+    def escape_text(value: Any) -> str:
+        text = html.escape(str(value or ""), quote=False).replace("@", "@\u200b")
+        return text.replace("\n", "<br>")
+
+    parts: List[str] = []
+    poster = str(image_url or "").strip()
+    if poster.startswith(("http://", "https://")):
+        parts.append(f'<img src="{html.escape(poster, quote=True)}">')
+    title = str(card.get("title") or "").strip()
+    if title:
+        parts.append(f"<h3>{escape_text(title)}</h3>")
+
+    fields = [row for row in card.get("fields") or [] if isinstance(row, Mapping)]
+    links = [
+        row for row in card.get("links") or []
+        if isinstance(row, Mapping) and str(row.get("url") or "").startswith(("http://", "https://"))
+    ]
+    links_html = " · ".join(
+        f'<a href="{html.escape(str(row["url"]), quote=True)}">'
+        f'{escape_text(row.get("label") or row["url"])}</a>'
+        for row in links
+    )
+    if fields:
+        rows: List[List[Mapping[str, Any]]] = []
+        for field in fields:
+            if (
+                not field.get("full_width")
+                and rows
+                and len(rows[-1]) == 1
+                and not rows[-1][0].get("full_width")
+            ):
+                rows[-1].append(field)
+            else:
+                rows.append([field])
+        colspan = ' colspan="3"' if any(len(row) == 2 for row in rows) else ""
+        html_rows: List[str] = []
+        for row in rows:
+            if len(row) == 2:
+                html_rows.append("<tr>" + "".join(
+                    f"<td>{escape_text(item.get('label'))}</td>"
+                    f"<td><b>{escape_text(item.get('value'))}</b></td>"
+                    for item in row
+                ) + "</tr>")
+            else:
+                html_rows.append(
+                    f"<tr><td>{escape_text(row[0].get('label'))}</td>"
+                    f"<td{colspan}>{escape_text(row[0].get('value'))}</td></tr>"
+                )
+        if links_html:
+            html_rows.append(f"<tr><td>链接</td><td{colspan}>{links_html}</td></tr>")
+        parts.append(f"<table bordered striped compact><tbody>{''.join(html_rows)}</tbody></table>")
+    elif links_html:
+        parts.append(f"<p>{links_html}</p>")
+
+    for block in card.get("blocks") or []:
+        if not isinstance(block, Mapping):
+            continue
+        block_title = str(block.get("title") or "").strip()
+        block_text = str(block.get("text") or "").strip()
+        if not block_title and not block_text:
+            continue
+        if block.get("collapsed") and block_text:
+            heading = f"<b>{escape_text(block_title)}</b><br>" if block_title else ""
+            parts.append(f"<blockquote expandable>{heading}{escape_text(block_text)}</blockquote>")
+            continue
+        lines = []
+        if block_title:
+            lines.append(f"<b>{escape_text(block_title)}</b>")
+        if block_text:
+            lines.append(escape_text(block_text))
+        if lines:
+            parts.append(f"<p>{'<br>'.join(lines)}</p>")
+
+    footer = str(card.get("footer") or "").strip()
+    if footer:
+        parts.append(f"<footer>{escape_text(footer)}</footer>")
+    return "".join(parts)
 
 
 def merge_ip_location(ip: Any, location: Any) -> str:

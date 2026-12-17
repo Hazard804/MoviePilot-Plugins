@@ -21,7 +21,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
     plugin_name = "媒体库通知 Pro"
     plugin_desc = "支持 Telegram 富文本卡片的媒体库通知"
     plugin_icon = "mediaplaypro.png"
-    plugin_version = "2.1.4"
+    plugin_version = "2.1.5"
     plugin_author = "Hazard804"
     author_url = "https://github.com/Hazard804"
     plugin_config_prefix = "mediaservernotifypro_"
