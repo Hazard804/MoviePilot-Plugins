@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import html
+import re
 import threading
 import time
 from typing import Any, Dict, List, Mapping, Optional, Tuple
@@ -65,40 +66,67 @@ FIELD_CATALOG: Dict[str, Dict[str, str]] = {
     "progress": {"label": "播放进度", "icon": "⏱️"},
 }
 
-COMMON_MEDIA_FIELDS: Tuple[str, ...] = (
-    "season_episode", "user", "device", "progress", "server", "library",
-    "rating", "actors", "region", "ip", "time", "overview",
+PLAYBACK_MEDIA_FIELDS: Tuple[str, ...] = (
+    "season_episode", "user", "device", "progress", "rating", "region", "actors",
+    "overview", "library", "server", "ip", "time",
 )
-LIBRARY_MEDIA_FIELDS: Tuple[str, ...] = tuple(
-    field for field in COMMON_MEDIA_FIELDS
-    if field not in {"user", "device", "progress", "ip"}
+LIBRARY_MEDIA_FIELDS: Tuple[str, ...] = (
+    "season_episode", "library", "rating", "region", "actors", "overview",
+    "server", "time",
+)
+PLAYBACK_DEFAULT_FIELDS: Tuple[str, ...] = tuple(
+    field for field in PLAYBACK_MEDIA_FIELDS if field != "library"
+)
+RATED_MEDIA_FIELDS: Tuple[str, ...] = PLAYBACK_MEDIA_FIELDS
+RATED_DEFAULT_FIELDS: Tuple[str, ...] = (
+    "season_episode", "user", "rating", "region", "actors", "overview",
+    "server", "time",
 )
 
 ACTION_FIELDS: Dict[str, Tuple[str, ...]] = {
     "library_added": LIBRARY_MEDIA_FIELDS,
     "library_deleted": LIBRARY_MEDIA_FIELDS,
-    "playback_started": COMMON_MEDIA_FIELDS,
-    "playback_stopped": COMMON_MEDIA_FIELDS,
-    "playback_paused": COMMON_MEDIA_FIELDS,
-    "playback_resumed": COMMON_MEDIA_FIELDS,
+    "playback_started": PLAYBACK_MEDIA_FIELDS,
+    "playback_stopped": PLAYBACK_MEDIA_FIELDS,
+    "playback_paused": PLAYBACK_MEDIA_FIELDS,
+    "playback_resumed": PLAYBACK_MEDIA_FIELDS,
     "auth_success": ("user", "device", "ip", "server", "time"),
     "auth_failed": ("user", "device", "ip", "server", "time"),
-    "rated": COMMON_MEDIA_FIELDS,
+    "rated": RATED_MEDIA_FIELDS,
     "test": ("server", "time"),
 }
 
+# 播放、停止、暂停、继续与已标记默认带出评分、地区、演员和折叠简介，一眼看清影片信息。
 DEFAULT_ENABLED_FIELDS: Dict[str, Tuple[str, ...]] = {
-    "library_added": ("season_episode", "rating", "server", "time", "overview"),
-    "library_deleted": ("season_episode", "library", "server", "time"),
-    "playback_started": ("season_episode", "user", "device", "ip", "progress", "server", "time"),
-    "playback_stopped": ("season_episode", "user", "device", "ip", "progress", "server", "time"),
-    "playback_paused": ("season_episode", "user", "device", "ip", "progress", "time"),
-    "playback_resumed": ("season_episode", "user", "device", "ip", "progress", "time"),
+    "library_added": LIBRARY_MEDIA_FIELDS,
+    "library_deleted": ("season_episode", "library", "rating", "overview", "server", "time"),
+    "playback_started": PLAYBACK_DEFAULT_FIELDS,
+    "playback_stopped": PLAYBACK_DEFAULT_FIELDS,
+    "playback_paused": PLAYBACK_DEFAULT_FIELDS,
+    "playback_resumed": PLAYBACK_DEFAULT_FIELDS,
     "auth_success": ("user", "device", "ip", "server", "time"),
     "auth_failed": ("user", "device", "ip", "server", "time"),
-    "rated": ("season_episode", "user", "rating", "server", "time"),
+    "rated": RATED_DEFAULT_FIELDS,
     "test": ("server", "time"),
 }
+
+# 字段配置版本。旧版已保存的配置缺少简介等新增默认项，升级时按此补齐一次后记录版本。
+FIELD_CONFIG_VERSION = 2
+FIELD_CONFIG_MIGRATION_ENABLED: Dict[str, Tuple[str, ...]] = {
+    "library_added": ("library", "region", "actors", "overview"),
+    "library_deleted": ("rating", "overview"),
+    "playback_started": ("rating", "region", "actors", "overview"),
+    "playback_stopped": ("rating", "region", "actors", "overview"),
+    "playback_paused": ("rating", "region", "actors", "overview"),
+    "playback_resumed": ("rating", "region", "actors", "overview"),
+    "rated": ("region", "actors", "overview"),
+}
+
+# Telegram 限制：富消息总计 32768 字符（宿主自动分段），普通消息 4096 字符，图片说明 1024 字符。
+# 插件主动控制单个简介、字段与纯文本兜底长度，避免长文卡片被意外拆条或触发接口拒绝。
+MAX_OVERVIEW_CHARS = 500
+MAX_FIELD_VALUE_CHARS = 160
+MAX_PLAIN_TEXT_CHARS = 4000
 
 ACTION_ALIASES: Dict[str, str] = {
     "library.new": "library_added",
@@ -176,6 +204,33 @@ def normalize_field_configs(value: Any) -> Dict[str, List[Dict[str, Any]]]:
                 rows.append(dict(row))
         normalized[action] = rows
     return normalized
+
+
+def clamp_text(value: Any, limit: int) -> str:
+    """压缩换行与多余空白，并按字符上限截断为单行文本。"""
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    if limit <= 0 or len(text) <= limit:
+        return text
+    return f"{text[: limit - 1].rstrip()}…"
+
+
+def migrate_field_configs(
+    value: Any, version: Any = None
+) -> Tuple[Dict[str, List[Dict[str, Any]]], bool]:
+    """归一化字段配置；旧版本配置按新增默认项补齐一次并报告需要持久化。"""
+    normalized = normalize_field_configs(value)
+    try:
+        current = int(version or 0)
+    except (TypeError, ValueError):
+        current = 0
+    outdated = current < FIELD_CONFIG_VERSION
+    if outdated:
+        for action, fields in FIELD_CONFIG_MIGRATION_ENABLED.items():
+            wanted = set(fields)
+            for row in normalized.get(action, []):
+                if row["key"] in wanted:
+                    row["enabled"] = True
+    return normalized, outdated
 
 
 def format_progress_bar(value: Any) -> str:
@@ -369,16 +424,23 @@ class FieldTemplateRenderer:
             if not row.get("enabled"):
                 continue
             key = str(row["key"])
-            value = str(context.get(key) or "").strip()
-            if not value:
+            raw_value = str(context.get(key) or "").strip()
+            if not raw_value:
                 continue
             meta = FIELD_CATALOG[key]
             label = str(row.get("label") or meta["label"]).strip()
+            limit = MAX_OVERVIEW_CHARS if meta.get("style") == "block" else MAX_FIELD_VALUE_CHARS
+            value = clamp_text(raw_value, limit)
+            if key == "progress":
+                value = format_progress_bar(value)
             if meta.get("style") == "block":
                 detail_lines.append(f"{meta['icon']} {label}\n{value}")
             else:
                 detail_lines.append(f"{meta['icon']} {label}：{value}")
-        return title, "\n".join(detail_lines).strip()
+        body = "\n".join(detail_lines).strip()
+        if len(body) > MAX_PLAIN_TEXT_CHARS:
+            body = f"{body[: MAX_PLAIN_TEXT_CHARS - 1].rstrip()}…"
+        return title, body
 
     def render_card(self, action: str, context: Mapping[str, Any]) -> Dict[str, Any]:
         """生成与渠道无关的结构化卡片数据，由 V3 适配层转成 NotificationContent。"""
@@ -390,12 +452,14 @@ class FieldTemplateRenderer:
             if not row.get("enabled"):
                 continue
             key = str(row["key"])
-            value = str(context.get(key) or "").strip()
-            if not value:
+            raw_value = str(context.get(key) or "").strip()
+            if not raw_value:
                 continue
             meta = FIELD_CATALOG[key]
             label = str(row.get("label") or meta["label"]).strip()
             display_label = f"{meta['icon']} {label}".strip()
+            limit = MAX_OVERVIEW_CHARS if meta.get("style") == "block" else MAX_FIELD_VALUE_CHARS
+            value = clamp_text(raw_value, limit)
             if meta.get("style") == "block":
                 blocks.append({
                     "title": display_label,
@@ -465,7 +529,10 @@ class MediaServerNotifyCore:
         if not self._quiesce(flush=False):
             self._log_debug("旧通知任务停止超时，已隔离旧任务并重建配置")
         config = config or {}
-        field_configs = normalize_field_configs(config.get("field_configs"))
+        field_configs, outdated_config = migrate_field_configs(
+            config.get("field_configs"), config.get("field_config_version")
+        )
+        persist_migration = outdated_config and "field_configs" in config
         with self._condition:
             self._enabled = bool(config.get("enabled"))
             if "types" in config:
@@ -489,10 +556,17 @@ class MediaServerNotifyCore:
             self._renderer = FieldTemplateRenderer(field_configs)
             self._accepting_events = True
         self._refresh_library_records()
+        saved_config: Optional[Dict[str, Any]] = None
         if config.get("send_test"):
             self._send_template_test(str(config.get("preview_type") or "library_added"))
             saved_config = dict(config)
             saved_config["send_test"] = False
+        if persist_migration:
+            saved_config = dict(saved_config or config)
+            saved_config["send_test"] = False
+            saved_config["field_config_version"] = FIELD_CONFIG_VERSION
+            saved_config["field_configs"] = field_configs
+        if saved_config is not None:
             self.update_config(saved_config)
 
     def get_state(self) -> bool:
@@ -521,6 +595,7 @@ class MediaServerNotifyCore:
             "mediaservers": [],
             "types": list(ACTION_LABELS),
             "field_configs": default_field_configs(),
+            "field_config_version": FIELD_CONFIG_VERSION,
             "_default_field_configs": default_field_configs(),
             "aggregate_enabled": True,
             "aggregate_time": self.DEFAULT_AGGREGATE_TIME,

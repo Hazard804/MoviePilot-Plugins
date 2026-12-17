@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 import Config from './components/Config.vue'
 
-const mediaFields = ['season_episode', 'user', 'device', 'progress', 'server', 'library', 'rating', 'actors', 'region', 'ip', 'time', 'overview']
-const libraryFields = mediaFields.filter(key => !['user', 'device', 'progress', 'ip'].includes(key))
+const mediaFields = ['season_episode', 'user', 'device', 'progress', 'rating', 'region', 'actors', 'overview', 'library', 'server', 'ip', 'time']
+const libraryFields = ['season_episode', 'library', 'rating', 'region', 'actors', 'overview', 'server', 'time']
 const fields = {
   library_added: [...libraryFields],
   library_deleted: [...libraryFields],
@@ -19,15 +19,15 @@ const fields = {
 const labels = { season_episode: '季集', user: '用户', device: '设备', progress: '播放进度', ip: 'IP', server: '服务器', library: '媒体库分类', rating: '评分', actors: '演员', region: '地区', time: '时间', overview: '剧情简介' }
 const actions = { library_added: ['已入库', '媒体文件加入媒体库时通知'], library_deleted: ['已删除', '媒体文件从媒体库移除时通知'], playback_started: ['开始播放', '用户开始播放媒体时通知'], playback_stopped: ['停止播放', '用户停止播放媒体时通知'], playback_paused: ['暂停播放', '用户暂停播放媒体时通知'], playback_resumed: ['继续播放', '用户继续播放媒体时通知'], auth_success: ['登录成功', '用户成功登录媒体服务器时通知'], auth_failed: ['登录失败', '媒体服务器登录失败时通知'], rated: ['已标记', '用户标记已看、未看或评分时通知'], test: ['测试', '用于检查当前通知样式'] }
 const defaultEnabled = {
-  library_added: ['season_episode', 'rating', 'server', 'time', 'overview'],
-  library_deleted: ['season_episode', 'library', 'server', 'time'],
-  playback_started: ['season_episode', 'user', 'device', 'ip', 'progress', 'server', 'time'],
-  playback_stopped: ['season_episode', 'user', 'device', 'ip', 'progress', 'server', 'time'],
-  playback_paused: ['season_episode', 'user', 'device', 'ip', 'progress', 'time'],
-  playback_resumed: ['season_episode', 'user', 'device', 'ip', 'progress', 'time'],
+  library_added: ['season_episode', 'library', 'rating', 'region', 'actors', 'overview', 'server', 'time'],
+  library_deleted: ['season_episode', 'library', 'rating', 'overview', 'server', 'time'],
+  playback_started: mediaFields.filter(key => key !== 'library'),
+  playback_stopped: mediaFields.filter(key => key !== 'library'),
+  playback_paused: mediaFields.filter(key => key !== 'library'),
+  playback_resumed: mediaFields.filter(key => key !== 'library'),
   auth_success: ['user', 'device', 'ip', 'server', 'time'],
   auth_failed: ['user', 'device', 'ip', 'server', 'time'],
-  rated: ['season_episode', 'user', 'rating', 'server', 'time'],
+  rated: ['season_episode', 'user', 'rating', 'region', 'actors', 'overview', 'server', 'time'],
   test: ['server', 'time'],
 }
 const config = ref({

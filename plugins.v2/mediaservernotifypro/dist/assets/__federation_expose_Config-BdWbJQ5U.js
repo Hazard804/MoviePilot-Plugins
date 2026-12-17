@@ -132,7 +132,7 @@ function buildPreviewRows(fieldRows, sample, selectedServer = '') {
       label: String(row.label || meta?.label || row.key).trim(),
       value,
       block,
-      fullWidth: !block && (['actors', 'ip', 'time'].includes(row.key) || value.length > 18),
+      fullWidth: !block && (['season_episode', 'actors', 'ip', 'time'].includes(row.key) || value.length > 18),
     }
   }).filter(row => row.value)
 }
