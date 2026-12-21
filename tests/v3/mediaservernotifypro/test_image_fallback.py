@@ -135,6 +135,32 @@ def test_fallback_prefers_series_poster_over_backdrop_when_screenshot_absent(mon
     )
 
 
+def test_jellyfin_flat_payload_uses_item_id_and_image_tags():
+    instance = SimpleNamespace(_playhost="https://jellyfin.example.com/", _apikey="token")
+    plugin = _plugin(SimpleNamespace(instance=instance))
+    info = SimpleNamespace(
+        channel="jellyfin",
+        server_name="Jellyfin",
+        media_type="Episode",
+        item_id="episode-77",
+        json_object={
+            "NotificationType": "ItemAdded",
+            "ItemId": "episode-77",
+            "ItemType": "Episode",
+            "SeriesId": "series-77",
+            "ImageTags": {"Primary": "jellyfin-primary-tag"},
+        },
+    )
+    context = {"_action": "library_added", "_image": None, "channel": "jellyfin"}
+
+    plugin._apply_local_image_fallback(info, context)
+
+    assert context["_image"] == (
+        "https://jellyfin.example.com/Items/episode-77/Images/Primary"
+        "?tag=jellyfin-primary-tag&api_key=token"
+    )
+
+
 def test_fallback_skips_auth_events_and_unsupported_servers(monkeypatch):
     probe = Mock(return_value=True)
     monkeypatch.setattr(core_module, "probe_image_url", probe)

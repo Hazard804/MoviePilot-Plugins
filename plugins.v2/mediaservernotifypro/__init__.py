@@ -21,7 +21,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
     plugin_name = "媒体库通知 Pro"
     plugin_desc = "支持 Telegram 富文本卡片的媒体库通知"
     plugin_icon = "mediaplaypro.png"
-    plugin_version = "2.1.7"
+    plugin_version = "2.1.8"
     plugin_author = "Hazard804"
     author_url = "https://github.com/Hazard804"
     plugin_config_prefix = "mediaservernotifypro_"
@@ -165,13 +165,23 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
             countries = tmdb.get("production_countries") or tmdb.get("origin_country") or []
             context["region"] = self._names(countries, 3)
         if not context.get("_image"):
-            context["_image"] = self.chain.obtain_specific_image(
+            season = getattr(info, "season_id", None)
+            episode = getattr(info, "episode_id", None)
+            image = self.chain.obtain_specific_image(
                 mediaid=tmdb_id,
                 mtype=kind,
                 image_type=MediaImageType.Poster if kind == MediaType.MOVIE else MediaImageType.Backdrop,
-                season=getattr(info, "season_id", None),
-                episode=getattr(info, "episode_id", None),
+                season=season,
+                episode=episode,
             )
+            if not image and kind == MediaType.TV and (season is not None or episode is not None):
+                # 分集在 TMDB 缺少剧照时退回剧集背景图，仍优于直接使用本地截图。
+                image = self.chain.obtain_specific_image(
+                    mediaid=tmdb_id,
+                    mtype=kind,
+                    image_type=MediaImageType.Backdrop,
+                )
+            context["_image"] = image
 
     @staticmethod
     def _log_debug(message: str) -> None:

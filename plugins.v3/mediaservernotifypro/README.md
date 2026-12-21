@@ -4,8 +4,8 @@
 
 ## 版本
 
-- MoviePilot V2：`2.1.7`
-- MoviePilot V3：`3.3.1`
+- MoviePilot V2：`2.1.8`
+- MoviePilot V3：`3.3.2`
 - 插件 ID：`MediaServerNotifyPro`
 - MoviePilot 通知类型固定为“媒体服务器”，消息渠道遵循 MoviePilot 全局设置。
 
@@ -56,6 +56,13 @@
 ### 封面图回退
 
 封面优先使用 TMDB 或宿主提供的图片地址；如果都没有可用图片（例如分集在 TMDB 缺少剧照，或媒体库条目的图片由 Emby/Jellyfin 自动截取画面生成），插件会自动改用 Emby/Jellyfin 本地分集截图（Primary/Thumb，必要时回退剧集海报或背景图）并附带 `tag` 与 `api_key`，确保推送卡片仍能显示图片。Plex 继续沿用宿主提供的图片地址。
+
+## Webhook 适配
+
+- 兼容 Emby 与 Jellyfin 的 Webhook 事件命名差异，例如 `playback.start`/`PlaybackStart`、`playback.pause`/`PlaybackPause`、`playback.unpause`/`PlaybackUnpause`、`library.new`/`ItemAdded`、`user.authenticated`/`AuthenticationSuccess`、`item.markplayed`/`ItemMarkPlayed` 等；
+- Emby 同一剧集的分集事件共用 `SeriesId`，去重键会并入原始条目 ID 与季集号，连续入库多集时不会互相覆盖，聚合数量准确；
+- 同时兼容 Emby 嵌套 `Item`、`Session`、`PlaybackInfo` 报文与 Jellyfin 扁平报文；Webhook 缺少播放进度或宿主截断剧情简介时，优先从原始报文补全完整简介与播放进度、设备、用户和 IP；
+- 剧集分集在 TMDB 没有剧照时先回退剧集背景图，仍无图片时再使用上节的 Emby/Jellyfin 本地截图。
 
 ## 媒体服务器筛选
 

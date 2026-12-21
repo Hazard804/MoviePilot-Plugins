@@ -179,8 +179,10 @@ MAX_PLAIN_TEXT_CHARS = 4000
 ACTION_ALIASES: Dict[str, str] = {
     "library.new": "library_added",
     "itemadded": "library_added",
+    "item.added": "library_added",
     "library.deleted": "library_deleted",
     "itemdeleted": "library_deleted",
+    "item.removed": "library_deleted",
     "playback.start": "playback_started",
     "playbackstart": "playback_started",
     "media.play": "playback_started",
@@ -188,16 +190,25 @@ ACTION_ALIASES: Dict[str, str] = {
     "playbackstop": "playback_stopped",
     "media.stop": "playback_stopped",
     "playback.pause": "playback_paused",
+    "playbackpause": "playback_paused",
     "media.pause": "playback_paused",
     "playback.unpause": "playback_resumed",
+    "playbackunpause": "playback_resumed",
+    "playback.resume": "playback_resumed",
+    "playbackresume": "playback_resumed",
     "media.resume": "playback_resumed",
     "user.authenticated": "auth_success",
+    "userauthenticated": "auth_success",
     "authenticationsuccess": "auth_success",
     "user.authenticationfailed": "auth_failed",
+    "userauthenticationfailed": "auth_failed",
     "authenticationfailure": "auth_failed",
     "item.rate": "rated",
     "item.markplayed": "rated",
     "item.markunplayed": "rated",
+    "itemmarkplayed": "rated",
+    "itemmarkunplayed": "rated",
+    "userdatasaved": "rated",
     "system.webhooktest": "test",
     "system.notificationtest": "test",
 }
@@ -795,10 +806,43 @@ class MediaServerNotifyCore:
         item = raw.get("Item") or raw.get("Metadata") or {}
         return item if isinstance(item, dict) else {}
 
+    @staticmethod
+    def _playback_percentage(raw: Mapping[str, Any], item: Mapping[str, Any]) -> Optional[float]:
+        """从 Emby/Jellyfin 报文兜底计算播放进度，宿主未填充 percentage 时使用。"""
+        playback = raw.get("PlaybackInfo")
+        playback = playback if isinstance(playback, Mapping) else {}
+        position = playback.get("PositionTicks")
+        if position in (None, ""):
+            position = raw.get("PlaybackPositionTicks")
+        runtime = item.get("RunTimeTicks") or raw.get("RunTimeTicks")
+        try:
+            if position not in (None, "") and runtime not in (None, ""):
+                return float(position) / float(runtime) * 100
+        except (TypeError, ValueError, ZeroDivisionError):
+            return None
+        return None
+
+    @classmethod
+    def _raw_field(cls, raw: Mapping[str, Any], item: Mapping[str, Any], *names: str) -> Any:
+        """同时兼容 Emby 的嵌套 Item 与 Jellyfin 的扁平报文读取字段。"""
+        for name in names:
+            value = item.get(name)
+            if value in (None, ""):
+                value = raw.get(name)
+            if value not in (None, ""):
+                return value
+        return None
+
     @classmethod
     def _base_context(cls, info: Any, action: str) -> Dict[str, Any]:
         raw = cls._raw_object(info)
         item = cls._raw_item(info)
+        session = raw.get("Session") if isinstance(raw.get("Session"), dict) else {}
+        raw_user = raw.get("User")
+        raw_user_name = (
+            raw_user.get("Name") if isinstance(raw_user, dict)
+            else raw_user if isinstance(raw_user, str) else ""
+        )
         title = (
             item.get("SeriesName") or item.get("grandparentTitle") or raw.get("SeriesName")
             or item.get("Name") or item.get("title") or raw.get("Name")
@@ -820,10 +864,16 @@ class MediaServerNotifyCore:
                 season_episode += f" - {episode_name}"
         client = (
             getattr(info, "client", None) or raw.get("ClientName")
-            or raw.get("Client") or raw.get("App") or raw.get("AppName") or ""
+            or raw.get("Client") or session.get("Client")
+            or raw.get("App") or raw.get("AppName") or session.get("AppName") or ""
         )
-        device_name = getattr(info, "device_name", None) or raw.get("DeviceName") or ""
+        device_name = (
+            getattr(info, "device_name", None) or raw.get("DeviceName")
+            or session.get("DeviceName") or ""
+        )
         percentage = getattr(info, "percentage", None)
+        if percentage in (None, ""):
+            percentage = cls._playback_percentage(raw, item)
         progress = ""
         if percentage is not None:
             try:
@@ -845,10 +895,14 @@ class MediaServerNotifyCore:
             "rating": "",
             "region": "",
             "actors": "",
-            "overview": getattr(info, "overview", "") or raw.get("Overview") or item.get("Overview") or "",
+            # 宿主常截断 overview（如 Emby 仅保留 100 字），优先读取原始报文的完整简介。
+            "overview": (
+                item.get("Overview") or raw.get("Overview") or item.get("summary")
+                or getattr(info, "overview", "") or ""
+            ),
             "user": (
                 getattr(info, "user_name", None) or raw.get("NotificationUsername")
-                or raw.get("Username") or raw.get("UserName") or ""
+                or raw.get("Username") or raw.get("UserName") or raw_user_name or ""
             ),
             "device": " · ".join(
                 value for value in (str(device_name).strip(), str(client).strip()) if value
@@ -856,6 +910,7 @@ class MediaServerNotifyCore:
             "client": client,
             "ip": (
                 getattr(info, "ip", None) or raw.get("RemoteEndPoint")
+                or session.get("RemoteEndPoint")
                 or raw.get("DeviceIP") or raw.get("DeviceIp") or ""
             ),
             "progress": progress,
@@ -904,23 +959,32 @@ class MediaServerNotifyCore:
         if not base_url:
             return None
 
+        raw = self._raw_object(info)
         item = self._raw_item(info)
-        item_type = str(item.get("Type") or getattr(info, "media_type", "") or "").strip().casefold()
-        item_id = str(item.get("Id") or getattr(info, "item_id", "") or "").strip()
+        item_type = str(
+            self._raw_field(raw, item, "Type", "ItemType", "MediaType")
+            or getattr(info, "media_type", "") or ""
+        ).strip().casefold()
+        item_id = str(
+            self._raw_field(raw, item, "Id", "ItemId")
+            or getattr(info, "item_id", "") or ""
+        ).strip()
         series_id = str(
-            item.get("SeriesId")
+            self._raw_field(raw, item, "SeriesId")
             or (getattr(info, "item_id", "") if item_type in {"episode", "season", "series"} else "")
             or ""
         ).strip()
-        image_tags = item.get("ImageTags") if isinstance(item.get("ImageTags"), dict) else {}
-        backdrop_tags = (
-            item.get("BackdropImageTags") if isinstance(item.get("BackdropImageTags"), list) else []
-        )
+        image_tags = self._raw_field(raw, item, "ImageTags")
+        image_tags = image_tags if isinstance(image_tags, dict) else {}
+        backdrop_tags = self._raw_field(raw, item, "BackdropImageTags")
+        backdrop_tags = backdrop_tags if isinstance(backdrop_tags, list) else []
+        parent_backdrop_tags = self._raw_field(raw, item, "ParentBackdropImageTags")
         parent_backdrop_tags = (
-            item.get("ParentBackdropImageTags")
-            if isinstance(item.get("ParentBackdropImageTags"), list) else []
+            parent_backdrop_tags if isinstance(parent_backdrop_tags, list) else []
         )
-        parent_backdrop_id = str(item.get("ParentBackdropItemId") or series_id or "").strip()
+        parent_backdrop_id = str(
+            self._raw_field(raw, item, "ParentBackdropItemId") or series_id or ""
+        ).strip()
 
         ordered: List[Tuple[str, str, str]] = []
         seen: set[Tuple[str, str]] = set()
@@ -937,7 +1001,11 @@ class MediaServerNotifyCore:
         add(item_id, "Primary", image_tags.get("Primary"))
         add(item_id, "Thumb", image_tags.get("Thumb"))
         if series_id:
-            add(series_id, "Primary", item.get("SeriesPrimaryImageTag"))
+            add(
+                series_id,
+                "Primary",
+                self._raw_field(raw, item, "SeriesPrimaryImageTag"),
+            )
         add(parent_backdrop_id, "Backdrop", parent_backdrop_tags[0] if parent_backdrop_tags else "")
         add(item_id, "Backdrop", backdrop_tags[0] if backdrop_tags else "")
 
@@ -954,6 +1022,24 @@ class MediaServerNotifyCore:
                 return url
         return None
 
+    @classmethod
+    def _event_item_identity(cls, info: Any) -> str:
+        """构造事件条目身份；Emby 剧集事件共用 SeriesId，需要并入原始条目 ID 与季集。"""
+        raw = cls._raw_object(info)
+        item = cls._raw_item(info)
+        raw_item_id = cls._raw_field(raw, item, "Id", "ItemId", "ratingKey")
+        item_id = getattr(info, "item_id", None) or raw_item_id
+        parts = [str(item_id or "")]
+        if raw_item_id and str(raw_item_id) != str(item_id or ""):
+            parts.append(str(raw_item_id))
+        season = getattr(info, "season_id", None)
+        episode = getattr(info, "episode_id", None)
+        if season not in (None, ""):
+            parts.append(f"S{season}")
+        if episode not in (None, ""):
+            parts.append(f"E{episode}")
+        return "-".join(part for part in parts if part)
+
     def _dedupe_key(self, info: Any, action: str, context: Mapping[str, Any]) -> str:
         raw = self._raw_object(info)
         raw_session = raw.get("Session")
@@ -961,7 +1047,7 @@ class MediaServerNotifyCore:
         session = getattr(info, "session_id", None) or raw_session_id
         parts = [
             context.get("server"), context.get("channel"), action,
-            getattr(info, "item_id", None),
+            self._event_item_identity(info),
         ]
         if action.startswith("playback_"):
             parts.extend([session, context.get("user"), context.get("client"), context.get("device")])
@@ -997,9 +1083,14 @@ class MediaServerNotifyCore:
         )
 
     def _aggregate_key(self, info: Any, context: Mapping[str, Any]) -> str:
+        raw = self._raw_object(info)
         item = self._raw_item(info)
-        series_id = item.get("SeriesId") or item.get("grandparentRatingKey")
-        identity = series_id or context.get("media_id") or item.get("SeriesName") or context.get("title")
+        identity = (
+            self._raw_field(raw, item, "SeriesId", "grandparentRatingKey")
+            or context.get("media_id")
+            or self._raw_field(raw, item, "SeriesName")
+            or context.get("title")
+        )
         return "|".join(str(value or "") for value in (
             context.get("server"), context.get("channel"), context.get("media_source"), identity,
         ))
