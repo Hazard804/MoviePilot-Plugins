@@ -21,7 +21,7 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
     plugin_name = "媒体库通知 Pro"
     plugin_desc = "支持 Telegram 富文本卡片的媒体库通知"
     plugin_icon = "mediaplaypro.png"
-    plugin_version = "2.1.6"
+    plugin_version = "2.1.7"
     plugin_author = "Hazard804"
     author_url = "https://github.com/Hazard804"
     plugin_config_prefix = "mediaservernotifypro_"
@@ -143,29 +143,27 @@ class MediaServerNotifyPro(MediaServerNotifyCore, _PluginBase):
             f"https://www.themoviedb.org/movie/{tmdb_id}"
             if kind == MediaType.MOVIE else f"https://www.themoviedb.org/tv/{tmdb_id}"
         )
-        if not any(self._field_enabled(action, field) for field in (
+        if any(self._field_enabled(action, field) for field in (
             "rating", "region", "actors", "overview",
         )):
-            return
-
-        # TMDB ID 指向剧集本身，通知标题也应始终使用剧名。
-        # 不再用季详情覆盖剧集标题，否则会显示成“第 1 季”。
-        tmdb = self.chain.tmdb_info(tmdbid=tmdb_id, mtype=kind) or {}
-        title = tmdb.get("title") or tmdb.get("name")
-        year = str(tmdb.get("release_date") or tmdb.get("first_air_date") or "")[:4]
-        context["title"] = title or context["title"]
-        context["year"] = year or context["year"]
-        context["display_name"] = (
-            f"{context['title']} ({context['year']})" if context.get("year") else context["title"]
-        )
-        context["overview"] = context.get("overview") or tmdb.get("overview") or ""
-        vote = tmdb.get("vote_average")
-        if vote not in (None, "", 0):
-            context["rating"] = f"{float(vote):.1f}/10"
-        credits = tmdb.get("credits") or {}
-        context["actors"] = self._names(credits.get("cast") if isinstance(credits, dict) else [], 5)
-        countries = tmdb.get("production_countries") or tmdb.get("origin_country") or []
-        context["region"] = self._names(countries, 3)
+            # TMDB ID 指向剧集本身，通知标题也应始终使用剧名。
+            # 不再用季详情覆盖剧集标题，否则会显示成“第 1 季”。
+            tmdb = self.chain.tmdb_info(tmdbid=tmdb_id, mtype=kind) or {}
+            title = tmdb.get("title") or tmdb.get("name")
+            year = str(tmdb.get("release_date") or tmdb.get("first_air_date") or "")[:4]
+            context["title"] = title or context["title"]
+            context["year"] = year or context["year"]
+            context["display_name"] = (
+                f"{context['title']} ({context['year']})" if context.get("year") else context["title"]
+            )
+            context["overview"] = context.get("overview") or tmdb.get("overview") or ""
+            vote = tmdb.get("vote_average")
+            if vote not in (None, "", 0):
+                context["rating"] = f"{float(vote):.1f}/10"
+            credits = tmdb.get("credits") or {}
+            context["actors"] = self._names(credits.get("cast") if isinstance(credits, dict) else [], 5)
+            countries = tmdb.get("production_countries") or tmdb.get("origin_country") or []
+            context["region"] = self._names(countries, 3)
         if not context.get("_image"):
             context["_image"] = self.chain.obtain_specific_image(
                 mediaid=tmdb_id,

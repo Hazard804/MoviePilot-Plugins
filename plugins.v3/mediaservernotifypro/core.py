@@ -9,7 +9,9 @@ import html
 import re
 import threading
 import time
+import urllib.request
 from typing import Any, Dict, List, Mapping, Optional, Tuple
+from urllib.parse import quote
 
 
 ACTION_LABELS: Dict[str, str] = {
@@ -121,6 +123,52 @@ FIELD_CONFIG_MIGRATION_ENABLED: Dict[str, Tuple[str, ...]] = {
     "playback_resumed": ("rating", "region", "actors", "overview"),
     "rated": ("region", "actors", "overview"),
 }
+
+LOCAL_IMAGE_PROBE_TIMEOUT = 2.5
+LOCAL_IMAGE_PROBE_LIMIT = 3
+
+
+def build_server_image_url(
+    base_url: Any, item_id: Any, image_type: str, tag: Any = "", api_key: Any = ""
+) -> Optional[str]:
+    """拼接 Emby/Jellyfin 本地图片地址，附带 tag 与 api_key 方便推送渠道直接拉取。"""
+    base = str(base_url or "").strip()
+    target = str(item_id or "").strip()
+    kind = str(image_type or "").strip()
+    if not base.startswith(("http://", "https://")) or not target or not kind:
+        return None
+    query: List[str] = []
+    tag_text = str(tag or "").strip()
+    if tag_text:
+        query.append(f"tag={quote(tag_text, safe='')}")
+    key_text = str(api_key or "").strip()
+    if key_text:
+        query.append(f"api_key={quote(key_text, safe='')}")
+    url = f"{base.rstrip('/')}/Items/{quote(target, safe='')}/Images/{quote(kind, safe='')}"
+    return f"{url}?{'&'.join(query)}" if query else url
+
+
+def probe_image_url(url: str, timeout: float = LOCAL_IMAGE_PROBE_TIMEOUT) -> bool:
+    """探测本地图片地址是否可访问，避免把 404 地址交给通知渠道。"""
+    if not str(url or "").startswith(("http://", "https://")):
+        return False
+    request = urllib.request.Request(
+        str(url),
+        method="GET",
+        headers={
+            "User-Agent": "Mozilla/5.0",
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            if response.status not in (200, 206):
+                return False
+            content_type = str(response.headers.get("Content-Type") or "").strip().lower()
+            return not content_type or content_type.startswith("image/")
+    except Exception:
+        return False
+
 
 # Telegram 限制：富消息总计 32768 字符（宿主自动分段），普通消息 4096 字符，图片说明 1024 字符。
 # 插件主动控制单个简介、字段与纯文本兜底长度，避免长文卡片被意外拆条或触发接口拒绝。
@@ -704,6 +752,10 @@ class MediaServerNotifyCore:
                 self._enrich_context(info, context)
             except Exception as error:
                 self._log_debug(f"元数据增强失败，将使用 Webhook 原始字段：{error}")
+            try:
+                self._apply_local_image_fallback(info, context)
+            except Exception as error:
+                self._log_debug(f"读取媒体服务器本地截图失败：{error}")
             if self._should_aggregate(info, action):
                 self._queue_aggregate(info, context)
                 return
@@ -813,6 +865,94 @@ class MediaServerNotifyCore:
             "_image": getattr(info, "image_url", None),
             "_link": None,
         }
+
+    def _apply_local_image_fallback(self, info: Any, context: Dict[str, Any]) -> None:
+        """现有远程封面缺失时，回退媒体服务器本地截图，避免通知卡片无图。"""
+        if context.get("_image"):
+            return
+        action = str(context.get("_action") or "")
+        if action in {"auth_success", "auth_failed", "test"}:
+            return
+        context["_image"] = self._local_screenshot_image(info, context)
+
+    def _local_screenshot_image(self, info: Any, context: Mapping[str, Any]) -> Optional[str]:
+        """读取 Emby/Jellyfin 本地分集截图或缩略图地址。
+
+        Emby/Jellyfin 会在刮削不到远程图片时为分集自动截取画面，这类图片
+        只存在于媒体服务器本地（Primary/Thumb），无法从 TMDB 获取。
+        """
+        channel = str(getattr(info, "channel", None) or context.get("channel") or "").strip().lower()
+        if channel not in {"emby", "jellyfin"}:
+            return None
+        service_info = self._service(getattr(info, "server_name", None), getattr(info, "channel", None))
+        instance = getattr(service_info, "instance", None) if service_info else None
+        if instance is None:
+            return None
+        base_url = (
+            getattr(instance, "_playhost", None)
+            or getattr(instance, "play_host", None)
+            or getattr(instance, "playhost", None)
+            or getattr(instance, "_host", None)
+            or getattr(instance, "host", None)
+        )
+        api_key = (
+            getattr(instance, "_apikey", None)
+            or getattr(instance, "api_key", None)
+            or getattr(instance, "apikey", None)
+            or ""
+        )
+        if not base_url:
+            return None
+
+        item = self._raw_item(info)
+        item_type = str(item.get("Type") or getattr(info, "media_type", "") or "").strip().casefold()
+        item_id = str(item.get("Id") or getattr(info, "item_id", "") or "").strip()
+        series_id = str(
+            item.get("SeriesId")
+            or (getattr(info, "item_id", "") if item_type in {"episode", "season", "series"} else "")
+            or ""
+        ).strip()
+        image_tags = item.get("ImageTags") if isinstance(item.get("ImageTags"), dict) else {}
+        backdrop_tags = (
+            item.get("BackdropImageTags") if isinstance(item.get("BackdropImageTags"), list) else []
+        )
+        parent_backdrop_tags = (
+            item.get("ParentBackdropImageTags")
+            if isinstance(item.get("ParentBackdropImageTags"), list) else []
+        )
+        parent_backdrop_id = str(item.get("ParentBackdropItemId") or series_id or "").strip()
+
+        ordered: List[Tuple[str, str, str]] = []
+        seen: set[Tuple[str, str]] = set()
+
+        def add(target_id: Any, image_type: str, tag: Any = "") -> None:
+            target = str(target_id or "").strip()
+            if not target or (target, image_type) in seen:
+                return
+            seen.add((target, image_type))
+            ordered.append((target, image_type, str(tag or "").strip()))
+
+        # 分集自身的 Primary/Thumb 通常是媒体服务器或整理工具自动截取的画面；
+        # 其后依次是剧集海报/背景图与影片自身的背景图。
+        add(item_id, "Primary", image_tags.get("Primary"))
+        add(item_id, "Thumb", image_tags.get("Thumb"))
+        if series_id:
+            add(series_id, "Primary", item.get("SeriesPrimaryImageTag"))
+        add(parent_backdrop_id, "Backdrop", parent_backdrop_tags[0] if parent_backdrop_tags else "")
+        add(item_id, "Backdrop", backdrop_tags[0] if backdrop_tags else "")
+
+        # 报文自带的 tag 表示图片确实存在，优先直接使用；没有 tag 的候选再做轻量探测。
+        trusted = [row for row in ordered if row[2]]
+        untrusted = [row for row in ordered if not row[2]]
+        for candidate_id, image_type, tag in trusted:
+            url = build_server_image_url(base_url, candidate_id, image_type, tag, api_key)
+            if url:
+                return url
+        for candidate_id, image_type, tag in untrusted[:LOCAL_IMAGE_PROBE_LIMIT]:
+            url = build_server_image_url(base_url, candidate_id, image_type, tag, api_key)
+            if url and probe_image_url(url):
+                return url
+        return None
 
     def _dedupe_key(self, info: Any, action: str, context: Mapping[str, Any]) -> str:
         raw = self._raw_object(info)

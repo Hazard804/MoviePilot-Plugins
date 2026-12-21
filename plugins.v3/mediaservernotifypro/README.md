@@ -4,8 +4,8 @@
 
 ## 版本
 
-- MoviePilot V2：`2.1.6`
-- MoviePilot V3：`3.3.0`
+- MoviePilot V2：`2.1.7`
+- MoviePilot V3：`3.3.1`
 - 插件 ID：`MediaServerNotifyPro`
 - MoviePilot 通知类型固定为“媒体服务器”，消息渠道遵循 MoviePilot 全局设置。
 
@@ -52,6 +52,10 @@
 ```
 
 成功解析 TMDB ID 时，V3 富卡片展示“TMDB 详情”链接；纯文本模式下整张通知卡片跳转对应的 TMDB 电影或电视剧页面。
+
+### 封面图回退
+
+封面优先使用 TMDB 或宿主提供的图片地址；如果都没有可用图片（例如分集在 TMDB 缺少剧照，或媒体库条目的图片由 Emby/Jellyfin 自动截取画面生成），插件会自动改用 Emby/Jellyfin 本地分集截图（Primary/Thumb，必要时回退剧集海报或背景图）并附带 `tag` 与 `api_key`，确保推送卡片仍能显示图片。Plex 继续沿用宿主提供的图片地址。
 
 ## 媒体服务器筛选
 
