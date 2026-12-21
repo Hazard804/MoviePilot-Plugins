@@ -86,17 +86,31 @@ class AdaptationTests(unittest.TestCase):
             self.assertIn("可通知内容", source)
             self.assertIn("媒体服务器", source)
             self.assertIn('class="workspace"', source)
-            self.assertIn("{ label: '播放相关', actions: ['playback_started', 'playback_stopped', 'playback_paused', 'playback_resumed', 'rated'] }", source)
-            self.assertIn('class="content-editor"', source)
+            self.assertIn("actionGroups", source)
+            self.assertIn("class=\"content-editor\"", source)
             self.assertNotIn('v-model="editorOpen"', source)
             self.assertIn('v-for="row in previewRows"', source)
             self.assertNotIn('refreshPreview', source)
             self.assertNotIn('换一组示例', source)
             self.assertIn('const previewRows = computed(() => buildPreviewRows(', source)
             self.assertNotIn('.slice(0, 4)', source)
+            shared = (plugin / "src/notificationModel.js").read_text(encoding="utf-8")
+            for group in ("媒体库", "播放与标记", "账号与安全", "系统与插件", "录制与外部", "调试"):
+                self.assertIn(f"label: '{group}'", shared)
+            for action in (
+                "library_updated", "playback_progress", "mark_played", "mark_unplayed",
+                "user_locked", "user_created", "system_update_available", "plugin_failed",
+                "recording_scheduled", "external_notification", "camera_uploaded",
+            ):
+                self.assertIn(f"'{action}'", shared)
+            preview_model = (plugin / "src/previewModel.js").read_text(encoding="utf-8")
+            self.assertIn("detail: { label: '详情'", preview_model)
+            self.assertIn("version: { label: '版本'", preview_model)
             app_source = (plugin / "src/App.vue").read_text(encoding="utf-8")
-            self.assertEqual(app_source.count("[...mediaFields]"), 5)
-            self.assertEqual(app_source.count("[...libraryFields]"), 2)
+            self.assertIn("actionOrder", app_source)
+            self.assertIn("defaultTypes", app_source)
+            self.assertIn("recording_started", app_source)
+            self.assertIn("plugin_installed", app_source)
             self.assertNotIn("查询媒体元数据", source)
             self.assertNotIn("查询 IP 归属地", source)
             self.assertIn("消息渠道遵循 MoviePilot 全局设置", source)
@@ -117,7 +131,6 @@ class AdaptationTests(unittest.TestCase):
             self.assertNotIn("plugin/form/", page)
             self.assertNotIn("detail-grid", page)
             self.assertNotIn("@click=\"$emit('action')\"", page)
-            shared = (plugin / "src/notificationModel.js").read_text(encoding="utf-8")
             self.assertIn("['user', 'device', 'progress', 'ip']", shared)
             self.assertIn("normalizeNotificationModel", source)
             self.assertIn("['client', 'year', 'channel', 'ip_location', 'play_link']", shared)

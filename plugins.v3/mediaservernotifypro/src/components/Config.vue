@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { actionMetaFallback, actionOrder, normalizeNotificationModel } from '../notificationModel.js'
+import { actionGroups, actionMetaFallback, actionOrder, mediaActions, normalizeNotificationModel } from '../notificationModel.js'
 import { buildPreviewRows, createPreviewSample, previewActionIcons } from '../previewModel.js'
 import previewBanner from '../assets/preview-fantasy-banner.jpg'
 
@@ -20,11 +20,13 @@ const activeAction = ref('playback_started')
 const draggingIndex = ref(-1)
 const saved = ref(false)
 const previewSample = createPreviewSample()
-const actionGroups = [
-  { label: '媒体库', actions: ['library_added', 'library_deleted'] },
-  { label: '播放相关', actions: ['playback_started', 'playback_stopped', 'playback_paused', 'playback_resumed', 'rated'] },
-  { label: '账号与调试', actions: ['auth_success', 'auth_failed', 'test'] },
-]
+const previewDisplayNames = {
+  plugin_installed: '示例插件', plugin_updated: '示例插件', plugin_uninstalled: '示例插件', plugin_failed: '示例插件',
+  system_update_available: 'Emby Server', system_updated: 'Emby Server',
+  task_completed: '示例任务', task_failed: '示例任务', external_notification: '示例外部通知',
+  recording_scheduled: '示例节目', recording_started: '示例节目', recording_completed: '示例节目',
+  recording_cancelled: '示例节目', recording_failed: '示例节目',
+}
 watch(() => props.initialConfig, value => { draft.value = normalizeNotificationModel(value) }, { deep: true })
 onMounted(() => {
   emit('layout', { maxWidth: '92rem' })
@@ -46,7 +48,10 @@ const activeMeta = computed(() => actionMeta(activeAction.value))
 const enabledTypes = computed(() => new Set(draft.value.types || []))
 const serverOptions = computed(() => draft.value._server_options || [])
 const previewRows = computed(() => buildPreviewRows(activeFields.value, previewSample, draft.value.mediaservers?.[0]))
-const showsMedia = computed(() => !['auth_success', 'auth_failed', 'test'].includes(activeAction.value))
+const showsMedia = computed(() => mediaActions.has(activeAction.value))
+const previewSubject = computed(() => showsMedia.value
+  ? previewSample.mediaName
+  : (previewDisplayNames[activeAction.value] || ''))
 const previewHeading = computed(() => activeAction.value === 'library_added'
   ? `已入库 ${previewSample.fileCount} 个文件`
   : activeMeta.value.label)
@@ -152,7 +157,7 @@ function enabledFieldCount(action) {
               <img v-if="showsMedia" class="notification-card__banner" :src="previewBanner" alt="示例媒体封面" />
               <div class="notification-card__body">
                 <div class="notification-card__heading"><span aria-hidden="true">{{ previewActionIcons[activeAction] }}</span>{{ previewHeading }}</div>
-                <div v-if="showsMedia" class="notification-card__media">{{ previewSample.mediaName }}</div>
+                <div v-if="previewSubject" class="notification-card__media">{{ previewSubject }}</div>
                 <div class="notification-card__rows">
                   <div v-for="row in previewRows" :key="row.key" class="preview-row" :class="{ 'preview-row--block': row.block, 'preview-row--wide': row.fullWidth }">
                     <span class="preview-row__icon" aria-hidden="true">{{ row.icon }}</span>
@@ -312,7 +317,9 @@ h1 { margin: 3px 0 4px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; le
 .settings-button { margin-top: 8px; }
 .workspace { display: grid; grid-template-columns: minmax(230px, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .event-sidebar, .content-editor { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: rgb(var(--v-theme-surface)); }
-.event-sidebar { padding: 14px 10px; }
+.event-sidebar { padding: 14px 10px; position: sticky; top: 12px; max-height: calc(100vh - 100px); overflow-y: auto; scrollbar-width: thin; }
+.event-sidebar::-webkit-scrollbar { width: 6px; }
+.event-sidebar::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(var(--v-border-color), .28); }
 .event-group + .event-group { margin-top: 18px; }
 .event-group h2 { margin: 0 12px 8px; color: rgba(var(--v-theme-on-surface), .56); font-size: 12px; font-weight: 650; }
 .event-item { display: flex; align-items: center; gap: 2px; min-height: 58px; border-radius: 10px; transition: background-color .15s ease; }
@@ -416,7 +423,7 @@ h1 { margin: 3px 0 4px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; le
   .page-header p, .eyebrow { display: none; }
   h1 { font-size: 26px; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
-  .event-sidebar { display: flex; gap: 20px; overflow-x: auto; padding: 10px; }
+  .event-sidebar { position: static; display: flex; gap: 20px; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 10px; }
   .event-group { min-width: max-content; }
   .event-group + .event-group { margin-top: 0; }
   .event-group h2 { margin-left: 5px; }

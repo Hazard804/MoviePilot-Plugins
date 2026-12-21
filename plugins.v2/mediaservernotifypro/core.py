@@ -16,42 +16,148 @@ from urllib.parse import quote
 
 ACTION_LABELS: Dict[str, str] = {
     "library_added": "已入库",
+    "library_updated": "媒体更新",
     "library_deleted": "已删除",
     "playback_started": "开始播放",
-    "playback_stopped": "停止播放",
+    "playback_progress": "播放进度",
     "playback_paused": "暂停播放",
     "playback_resumed": "继续播放",
+    "playback_stopped": "停止播放",
+    "mark_played": "标记已看",
+    "mark_unplayed": "标记未看",
+    "rated": "收藏变化",
     "auth_success": "登录成功",
     "auth_failed": "登录失败",
-    "rated": "已标记",
+    "user_locked": "用户被锁定",
+    "user_created": "用户已创建",
+    "user_deleted": "用户已删除",
+    "user_password_changed": "密码已修改",
+    "user_policy_updated": "策略已更新",
+    "system_update_available": "发现新版本",
+    "system_updated": "服务器已更新",
+    "server_restart_required": "需要重启",
+    "server_startup": "服务器已启动",
+    "server_shutdown": "服务器已关闭",
+    "task_completed": "任务完成",
+    "task_failed": "任务失败",
+    "plugin_installed": "插件已安装",
+    "plugin_updated": "插件已更新",
+    "plugin_uninstalled": "插件已卸载",
+    "plugin_failed": "插件安装失败",
+    "recording_scheduled": "已计划录制",
+    "recording_started": "开始录制",
+    "recording_completed": "录制完成",
+    "recording_cancelled": "录制已取消",
+    "recording_failed": "录制失败",
+    "external_notification": "外部通知",
+    "camera_uploaded": "相机上传",
     "test": "测试",
 }
 
 ACTION_ICONS: Dict[str, str] = {
     "library_added": "📂",
+    "library_updated": "🔄",
     "library_deleted": "🗑️",
     "playback_started": "▶️",
-    "playback_stopped": "⏹️",
+    "playback_progress": "📈",
     "playback_paused": "⏸️",
     "playback_resumed": "▶️",
+    "playback_stopped": "⏹️",
+    "mark_played": "✅",
+    "mark_unplayed": "↩️",
+    "rated": "❤️",
     "auth_success": "🔐",
     "auth_failed": "⚠️",
-    "rated": "⭐",
+    "user_locked": "🔒",
+    "user_created": "👤",
+    "user_deleted": "🚫",
+    "user_password_changed": "🔑",
+    "user_policy_updated": "📋",
+    "system_update_available": "📦",
+    "system_updated": "🆙",
+    "server_restart_required": "🔃",
+    "server_startup": "🚀",
+    "server_shutdown": "🛑",
+    "task_completed": "🏁",
+    "task_failed": "❌",
+    "plugin_installed": "🧩",
+    "plugin_updated": "⬆️",
+    "plugin_uninstalled": "🧹",
+    "plugin_failed": "❗",
+    "recording_scheduled": "📅",
+    "recording_started": "🔴",
+    "recording_completed": "🎞️",
+    "recording_cancelled": "✖️",
+    "recording_failed": "❗",
+    "external_notification": "📨",
+    "camera_uploaded": "📷",
     "test": "🧪",
 }
 
 ACTION_DESCRIPTIONS: Dict[str, str] = {
     "library_added": "媒体文件加入媒体库时通知",
+    "library_updated": "媒体元数据或图片更新时通知",
     "library_deleted": "媒体文件从媒体库移除时通知",
     "playback_started": "用户开始播放媒体时通知",
-    "playback_stopped": "用户停止播放媒体时通知",
+    "playback_progress": "播放进度更新时通知（可能较频繁）",
     "playback_paused": "用户暂停播放媒体时通知",
     "playback_resumed": "用户继续播放媒体时通知",
+    "playback_stopped": "用户停止播放媒体时通知",
+    "mark_played": "用户将媒体标记为已观看时通知",
+    "mark_unplayed": "用户将媒体标记为未观看时通知",
+    "rated": "用户收藏或取消收藏媒体时通知",
     "auth_success": "用户成功登录媒体服务器时通知",
     "auth_failed": "媒体服务器登录失败时通知",
-    "rated": "用户标记已看、未看或评分时通知",
+    "user_locked": "用户登录失败次数过多被锁定或账号停用时通知",
+    "user_created": "媒体服务器新增用户时通知",
+    "user_deleted": "媒体服务器用户被删除时通知",
+    "user_password_changed": "用户修改登录密码时通知",
+    "user_policy_updated": "用户权限或访问策略更新时通知",
+    "system_update_available": "媒体服务器有可用更新时通知",
+    "system_updated": "媒体服务器完成版本更新时通知",
+    "server_restart_required": "媒体服务器提示需要重启时通知",
+    "server_startup": "媒体服务器启动完成时通知",
+    "server_shutdown": "媒体服务器关闭或重启前通知",
+    "task_completed": "计划任务执行完成时通知",
+    "task_failed": "计划任务执行失败时通知",
+    "plugin_installed": "媒体服务器安装新插件时通知",
+    "plugin_updated": "媒体服务器插件版本更新时通知",
+    "plugin_uninstalled": "媒体服务器卸载插件时通知",
+    "plugin_failed": "媒体服务器插件安装或更新失败时通知",
+    "recording_scheduled": "Live TV 录制任务已计划时通知",
+    "recording_started": "Live TV 开始录制时通知",
+    "recording_completed": "Live TV 录制完成时通知",
+    "recording_cancelled": "Live TV 录制任务取消时通知",
+    "recording_failed": "Live TV 录制失败时通知",
+    "external_notification": "媒体服务器通过 API 发送的外部通知",
+    "camera_uploaded": "设备上传相机照片时通知",
     "test": "用于检查当前通知样式",
 }
+
+NON_MEDIA_ACTIONS = frozenset({
+    "auth_success", "auth_failed",
+    "user_locked", "user_created", "user_deleted", "user_password_changed", "user_policy_updated",
+    "system_update_available", "system_updated", "server_restart_required",
+    "server_startup", "server_shutdown",
+    "task_completed", "task_failed",
+    "plugin_installed", "plugin_updated", "plugin_uninstalled", "plugin_failed",
+    "recording_scheduled", "recording_started", "recording_completed",
+    "recording_cancelled", "recording_failed",
+    "external_notification", "camera_uploaded", "test",
+})
+RECORDING_ACTIONS = frozenset({
+    "recording_scheduled", "recording_started", "recording_completed",
+    "recording_cancelled", "recording_failed",
+})
+MEDIA_ACTIONS = frozenset(ACTION_LABELS) - NON_MEDIA_ACTIONS
+DISPLAY_NAME_ACTIONS = MEDIA_ACTIONS | frozenset({
+    "plugin_installed", "plugin_updated", "plugin_uninstalled", "plugin_failed",
+    "system_update_available", "system_updated",
+    "task_completed", "task_failed",
+    "recording_scheduled", "recording_started", "recording_completed",
+    "recording_cancelled", "recording_failed",
+    "external_notification",
+})
 
 FIELD_CATALOG: Dict[str, Dict[str, str]] = {
     "time": {"label": "时间", "icon": "🕐"},
@@ -66,6 +172,8 @@ FIELD_CATALOG: Dict[str, Dict[str, str]] = {
     "device": {"label": "设备", "icon": "📱"},
     "ip": {"label": "IP", "icon": "🌐"},
     "progress": {"label": "播放进度", "icon": "⏱️"},
+    "version": {"label": "版本", "icon": "🏷️"},
+    "detail": {"label": "详情", "icon": "📝", "style": "block"},
 }
 
 PLAYBACK_MEDIA_FIELDS: Tuple[str, ...] = (
@@ -76,6 +184,14 @@ LIBRARY_MEDIA_FIELDS: Tuple[str, ...] = (
     "season_episode", "library", "rating", "region", "actors", "overview",
     "server", "time",
 )
+USER_EVENT_FIELDS: Tuple[str, ...] = ("user", "device", "ip", "detail", "server", "time")
+ACCOUNT_EVENT_FIELDS: Tuple[str, ...] = ("user", "detail", "server", "time")
+SYSTEM_EVENT_FIELDS: Tuple[str, ...] = ("version", "detail", "server", "time")
+SERVER_EVENT_FIELDS: Tuple[str, ...] = ("detail", "server", "time")
+PLUGIN_EVENT_FIELDS: Tuple[str, ...] = ("version", "detail", "server", "time")
+RECORDING_EVENT_FIELDS: Tuple[str, ...] = ("season_episode", "overview", "server", "time")
+EXTERNAL_EVENT_FIELDS: Tuple[str, ...] = ("user", "detail", "server", "time")
+CAMERA_EVENT_FIELDS: Tuple[str, ...] = ("user", "device", "ip", "detail", "server", "time")
 PLAYBACK_DEFAULT_FIELDS: Tuple[str, ...] = tuple(
     field for field in PLAYBACK_MEDIA_FIELDS if field != "library"
 )
@@ -87,33 +203,95 @@ RATED_DEFAULT_FIELDS: Tuple[str, ...] = (
 
 ACTION_FIELDS: Dict[str, Tuple[str, ...]] = {
     "library_added": LIBRARY_MEDIA_FIELDS,
+    "library_updated": LIBRARY_MEDIA_FIELDS,
     "library_deleted": LIBRARY_MEDIA_FIELDS,
     "playback_started": PLAYBACK_MEDIA_FIELDS,
-    "playback_stopped": PLAYBACK_MEDIA_FIELDS,
+    "playback_progress": PLAYBACK_MEDIA_FIELDS,
     "playback_paused": PLAYBACK_MEDIA_FIELDS,
     "playback_resumed": PLAYBACK_MEDIA_FIELDS,
-    "auth_success": ("user", "device", "ip", "server", "time"),
-    "auth_failed": ("user", "device", "ip", "server", "time"),
+    "playback_stopped": PLAYBACK_MEDIA_FIELDS,
+    "mark_played": RATED_MEDIA_FIELDS,
+    "mark_unplayed": RATED_MEDIA_FIELDS,
     "rated": RATED_MEDIA_FIELDS,
+    "auth_success": ("user", "device", "ip", "server", "time"),
+    "auth_failed": USER_EVENT_FIELDS,
+    "user_locked": USER_EVENT_FIELDS,
+    "user_created": ACCOUNT_EVENT_FIELDS,
+    "user_deleted": ACCOUNT_EVENT_FIELDS,
+    "user_password_changed": ACCOUNT_EVENT_FIELDS,
+    "user_policy_updated": ACCOUNT_EVENT_FIELDS,
+    "system_update_available": SYSTEM_EVENT_FIELDS,
+    "system_updated": SYSTEM_EVENT_FIELDS,
+    "server_restart_required": SERVER_EVENT_FIELDS,
+    "server_startup": SERVER_EVENT_FIELDS,
+    "server_shutdown": SERVER_EVENT_FIELDS,
+    "task_completed": SERVER_EVENT_FIELDS,
+    "task_failed": SERVER_EVENT_FIELDS,
+    "plugin_installed": PLUGIN_EVENT_FIELDS,
+    "plugin_updated": PLUGIN_EVENT_FIELDS,
+    "plugin_uninstalled": PLUGIN_EVENT_FIELDS,
+    "plugin_failed": PLUGIN_EVENT_FIELDS,
+    "recording_scheduled": RECORDING_EVENT_FIELDS,
+    "recording_started": RECORDING_EVENT_FIELDS,
+    "recording_completed": RECORDING_EVENT_FIELDS,
+    "recording_cancelled": RECORDING_EVENT_FIELDS,
+    "recording_failed": RECORDING_EVENT_FIELDS,
+    "external_notification": EXTERNAL_EVENT_FIELDS,
+    "camera_uploaded": CAMERA_EVENT_FIELDS,
     "test": ("server", "time"),
 }
 
-# 播放、停止、暂停、继续与已标记默认带出评分、地区、演员和折叠简介，一眼看清影片信息。
+# 播放、停止、暂停、继续与收藏/标记默认带出评分、地区、演员和折叠简介，一眼看清影片信息。
 DEFAULT_ENABLED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "library_added": LIBRARY_MEDIA_FIELDS,
+    "library_updated": ("season_episode", "library", "overview", "server", "time"),
     "library_deleted": ("season_episode", "library", "rating", "overview", "server", "time"),
     "playback_started": PLAYBACK_DEFAULT_FIELDS,
+    "playback_progress": PLAYBACK_DEFAULT_FIELDS,
     "playback_stopped": PLAYBACK_DEFAULT_FIELDS,
     "playback_paused": PLAYBACK_DEFAULT_FIELDS,
     "playback_resumed": PLAYBACK_DEFAULT_FIELDS,
+    "mark_played": RATED_DEFAULT_FIELDS,
+    "mark_unplayed": RATED_DEFAULT_FIELDS,
+    "rated": RATED_DEFAULT_FIELDS,
     "auth_success": ("user", "device", "ip", "server", "time"),
     "auth_failed": ("user", "device", "ip", "server", "time"),
-    "rated": RATED_DEFAULT_FIELDS,
+    "user_locked": ("user", "device", "ip", "server", "time"),
+    "user_created": ("user", "detail", "server", "time"),
+    "user_deleted": ("user", "detail", "server", "time"),
+    "user_password_changed": ("user", "detail", "server", "time"),
+    "user_policy_updated": ("user", "detail", "server", "time"),
+    "system_update_available": ("version", "server", "time"),
+    "system_updated": ("version", "server", "time"),
+    "server_restart_required": ("detail", "server", "time"),
+    "server_startup": ("server", "time"),
+    "server_shutdown": ("server", "time"),
+    "task_completed": ("detail", "server", "time"),
+    "task_failed": ("detail", "server", "time"),
+    "plugin_installed": ("version", "server", "time"),
+    "plugin_updated": ("version", "server", "time"),
+    "plugin_uninstalled": ("version", "server", "time"),
+    "plugin_failed": ("version", "server", "time"),
+    "recording_scheduled": RECORDING_EVENT_FIELDS,
+    "recording_started": RECORDING_EVENT_FIELDS,
+    "recording_completed": RECORDING_EVENT_FIELDS,
+    "recording_cancelled": RECORDING_EVENT_FIELDS,
+    "recording_failed": RECORDING_EVENT_FIELDS,
+    "external_notification": ("detail", "server", "time"),
+    "camera_uploaded": ("user", "device", "server", "time"),
     "test": ("server", "time"),
 }
 
+# 默认启用的通知类型。其余事件类型可在配置页中按需开启（例如播放进度与系统运维事件）。
+DEFAULT_ENABLED_TYPES: Tuple[str, ...] = (
+    "library_added", "library_deleted",
+    "playback_started", "playback_stopped", "playback_paused", "playback_resumed",
+    "mark_played", "mark_unplayed", "rated",
+    "auth_success", "auth_failed", "test",
+)
+
 # 字段配置版本。旧版已保存的配置缺少简介等新增默认项，升级时按此补齐一次后记录版本。
-FIELD_CONFIG_VERSION = 2
+FIELD_CONFIG_VERSION = 3
 FIELD_CONFIG_MIGRATION_ENABLED: Dict[str, Tuple[str, ...]] = {
     "library_added": ("library", "region", "actors", "overview"),
     "library_deleted": ("rating", "overview"),
@@ -177,15 +355,26 @@ MAX_FIELD_VALUE_CHARS = 160
 MAX_PLAIN_TEXT_CHARS = 4000
 
 ACTION_ALIASES: Dict[str, str] = {
+    # 媒体库：Emby 4.7/4.9/4.10 与 Jellyfin、Plex 事件名
     "library.new": "library_added",
+    "library.new.music": "library_added",
     "itemadded": "library_added",
     "item.added": "library_added",
+    "media.added": "library_added",
+    "library.updated": "library_updated",
+    "metadata.update": "library_updated",
+    "media.metadataupdate": "library_updated",
+    "image.update": "library_updated",
+    "media.imageupdate": "library_updated",
     "library.deleted": "library_deleted",
     "itemdeleted": "library_deleted",
     "item.removed": "library_deleted",
+    # 播放
     "playback.start": "playback_started",
     "playbackstart": "playback_started",
     "media.play": "playback_started",
+    "playback.progress": "playback_progress",
+    "playbackprogress": "playback_progress",
     "playback.stop": "playback_stopped",
     "playbackstop": "playback_stopped",
     "media.stop": "playback_stopped",
@@ -197,20 +386,97 @@ ACTION_ALIASES: Dict[str, str] = {
     "playback.resume": "playback_resumed",
     "playbackresume": "playback_resumed",
     "media.resume": "playback_resumed",
+    # 收藏与标记已看/未看（Emby item.rate 实际为收藏/取消收藏）
+    "item.rate": "rated",
+    "media.rate": "rated",
+    "item.markplayed": "mark_played",
+    "itemmarkplayed": "mark_played",
+    "media.scrobble": "mark_played",
+    "item.markunplayed": "mark_unplayed",
+    "itemmarkunplayed": "mark_unplayed",
+    "userdatasaved": "rated",
+    # 登录与账号
     "user.authenticated": "auth_success",
     "userauthenticated": "auth_success",
     "authenticationsuccess": "auth_success",
     "user.authenticationfailed": "auth_failed",
     "userauthenticationfailed": "auth_failed",
     "authenticationfailure": "auth_failed",
-    "item.rate": "rated",
-    "item.markplayed": "rated",
-    "item.markunplayed": "rated",
-    "itemmarkplayed": "rated",
-    "itemmarkunplayed": "rated",
-    "userdatasaved": "rated",
+    "user.lockedout": "user_locked",
+    "user.locked": "user_locked",
+    "userlockedout": "user_locked",
+    "user.created": "user_created",
+    "usercreated": "user_created",
+    "user.deleted": "user_deleted",
+    "userdeleted": "user_deleted",
+    "user.passwordchanged": "user_password_changed",
+    "userpasswordchanged": "user_password_changed",
+    "user.policyupdated": "user_policy_updated",
+    "userpolicyupdated": "user_policy_updated",
+    "userupdated": "user_policy_updated",
+    # 系统与服务器
+    "system.updateavailable": "system_update_available",
+    "systemupdateavailable": "system_update_available",
+    "system.updated": "system_updated",
+    "systemupdated": "system_updated",
+    "system.serverrestartrequired": "server_restart_required",
+    "system.restartrequired": "server_restart_required",
+    "server.restartrequired": "server_restart_required",
+    "systemserverrestartrequired": "server_restart_required",
+    "pendingrestart": "server_restart_required",
+    "system.serverstartup": "server_startup",
+    "system.started": "server_startup",
+    "systemserverstartup": "server_startup",
+    "system.shuttingdown": "server_shutdown",
+    "system.servershutdown": "server_shutdown",
+    "systemshuttingdown": "server_shutdown",
     "system.webhooktest": "test",
     "system.notificationtest": "test",
+    # 计划任务
+    "scheduledtasks.completed": "task_completed",
+    "scheduledtaskscompleted": "task_completed",
+    "task.completed": "task_completed",
+    "taskcompleted": "task_completed",
+    "scheduledtasks.failed": "task_failed",
+    "scheduledtasksfailed": "task_failed",
+    "task.failed": "task_failed",
+    "taskfailed": "task_failed",
+    # 插件
+    "plugin.installed": "plugin_installed",
+    "plugins.plugininstalled": "plugin_installed",
+    "plugininstalled": "plugin_installed",
+    "plugin.updated": "plugin_updated",
+    "pluginupdated": "plugin_updated",
+    "plugin.uninstalled": "plugin_uninstalled",
+    "pluginuninstalled": "plugin_uninstalled",
+    "plugin.installfailed": "plugin_failed",
+    "plugininstallfailed": "plugin_failed",
+    "plugininstallationfailed": "plugin_failed",
+    # Live TV 录制（Emby 4.10 recording.* 与旧版 livetv.* 兼容）
+    "recording.scheduled": "recording_scheduled",
+    "livetv.recording.scheduled": "recording_scheduled",
+    "livetv.recording.series.scheduled": "recording_scheduled",
+    "livetv.recordingscheduled": "recording_scheduled",
+    "recording.started": "recording_started",
+    "livetv.recording.started": "recording_started",
+    "livetv.recordingstarted": "recording_started",
+    "recording.completed": "recording_completed",
+    "recording.ended": "recording_completed",
+    "livetv.recording.ended": "recording_completed",
+    "livetv.recordingended": "recording_completed",
+    "recording.cancelled": "recording_cancelled",
+    "livetv.recording.cancelled": "recording_cancelled",
+    "livetv.recording.series.cancelled": "recording_cancelled",
+    "livetv.recordingcancelled": "recording_cancelled",
+    "recording.failed": "recording_failed",
+    "livetv.recording.error": "recording_failed",
+    "livetv.recordingerror": "recording_failed",
+    # 外部通知与设备
+    "external.externalnotification": "external_notification",
+    "external.notification": "external_notification",
+    "device.cameraimageuploaded": "camera_uploaded",
+    "cameraimageuploaded": "camera_uploaded",
+    "camera.imageuploaded": "camera_uploaded",
 }
 
 def default_field_configs() -> Dict[str, List[Dict[str, Any]]]:
@@ -283,13 +549,33 @@ def migrate_field_configs(
     except (TypeError, ValueError):
         current = 0
     outdated = current < FIELD_CONFIG_VERSION
-    if outdated:
+    if current < 2:
         for action, fields in FIELD_CONFIG_MIGRATION_ENABLED.items():
             wanted = set(fields)
             for row in normalized.get(action, []):
                 if row["key"] in wanted:
                     row["enabled"] = True
     return normalized, outdated
+
+
+def migrate_enabled_types(value: Any, version: Any = None) -> Tuple[List[str], bool]:
+    """归一化启用的通知类型；旧版“已标记”拆分为收藏、标记已看/未看后自动补齐。"""
+    configured: List[str] = []
+    for item in value if isinstance(value, (list, tuple, set)) else []:
+        action = str(item or "")
+        if action in ACTION_LABELS and action not in configured:
+            configured.append(action)
+    try:
+        current = int(version or 0)
+    except (TypeError, ValueError):
+        current = 0
+    changed = False
+    if current < 3 and "rated" in configured:
+        for action in ("mark_played", "mark_unplayed"):
+            if action not in configured:
+                configured.append(action)
+                changed = True
+    return configured, changed
 
 
 def format_progress_bar(value: Any) -> str:
@@ -468,7 +754,7 @@ class FieldTemplateRenderer:
     def _render_title(self, action: str, context: Mapping[str, Any]) -> str:
         title = self._event_heading(action, context)
         display_name = str(context.get("display_name") or "").strip()
-        if display_name and action not in {"auth_success", "auth_failed", "test"}:
+        if display_name and action in DISPLAY_NAME_ACTIONS:
             # MoviePilot 会以大号标题样式渲染 title；媒体名放在第二行即可
             # 获得与事件标题一致的醒目层级，同时保留正文的自定义字段布局。
             title = f"{title}\n{display_name}"
@@ -535,7 +821,7 @@ class FieldTemplateRenderer:
             })
         links: List[Dict[str, str]] = []
         tmdb_url = str(context.get("tmdb_url") or "").strip()
-        if action not in {"auth_success", "auth_failed", "test"} and tmdb_url.startswith(
+        if action in MEDIA_ACTIONS and tmdb_url.startswith(
             ("http://", "https://")
         ):
             links.append({"label": "TMDB 详情", "url": tmdb_url})
@@ -592,14 +878,20 @@ class MediaServerNotifyCore:
             config.get("field_configs"), config.get("field_config_version")
         )
         persist_migration = outdated_config and "field_configs" in config
+        types_changed = False
         with self._condition:
             self._enabled = bool(config.get("enabled"))
             if "types" in config:
-                self._types = [item for item in list(config.get("types") or []) if item in ACTION_LABELS]
+                enabled_types, types_changed = migrate_enabled_types(
+                    config.get("types"), config.get("field_config_version")
+                )
+                self._types = enabled_types
+                if types_changed:
+                    persist_migration = True
             else:
                 self._types = [
                     action for action in ACTION_LABELS
-                    if bool(config.get(f"event_enabled_{action}", True))
+                    if bool(config.get(f"event_enabled_{action}", action in DEFAULT_ENABLED_TYPES))
                 ]
             self._mediaservers = list(config.get("mediaservers") or [])
             self._aggregate_enabled = bool(config.get("aggregate_enabled", True))
@@ -625,6 +917,8 @@ class MediaServerNotifyCore:
             saved_config["send_test"] = False
             saved_config["field_config_version"] = FIELD_CONFIG_VERSION
             saved_config["field_configs"] = field_configs
+            if types_changed:
+                saved_config["types"] = list(self._types)
         if saved_config is not None:
             self.update_config(saved_config)
 
@@ -652,7 +946,7 @@ class MediaServerNotifyCore:
         defaults: Dict[str, Any] = {
             "enabled": False,
             "mediaservers": [],
-            "types": list(ACTION_LABELS),
+            "types": list(DEFAULT_ENABLED_TYPES),
             "field_configs": default_field_configs(),
             "field_config_version": FIELD_CONFIG_VERSION,
             "_default_field_configs": default_field_configs(),
@@ -755,7 +1049,7 @@ class MediaServerNotifyCore:
                 return
             context = self._base_context(info, action)
             context["_generation"] = generation
-            if action not in {"auth_success", "auth_failed", "test"}:
+            if action in MEDIA_ACTIONS:
                 self._match_library(info, context)
             if self._is_duplicate(info, action, context):
                 return
@@ -834,23 +1128,94 @@ class MediaServerNotifyCore:
         return None
 
     @classmethod
+    def _apply_action_context(
+        cls, action: str, raw: Mapping[str, Any], context: Dict[str, Any]
+    ) -> None:
+        """补充账号、系统、任务、插件、录制与外部通知的标题、版本和详情。"""
+        if action in NON_MEDIA_ACTIONS:
+            context["display_name"] = ""
+        detail = ""
+        version = ""
+        if action == "external_notification":
+            context["display_name"] = str(raw.get("Title") or "").strip()
+            detail = str(raw.get("Description") or "").strip()
+        elif action in {"task_completed", "task_failed"}:
+            context["display_name"] = str(raw.get("Title") or "").strip()
+            detail = str(raw.get("Description") or "").strip()
+        elif action in {
+            "plugin_installed", "plugin_updated", "plugin_uninstalled", "plugin_failed",
+            "system_update_available", "system_updated",
+        }:
+            plugin_info = raw.get("PluginInfo") if isinstance(raw.get("PluginInfo"), Mapping) else {}
+            package_info = (
+                raw.get("PackageVersionInfo")
+                if isinstance(raw.get("PackageVersionInfo"), Mapping) else {}
+            )
+            name = (
+                plugin_info.get("Name") or plugin_info.get("name")
+                or package_info.get("name") or package_info.get("Name") or ""
+            )
+            version = str(
+                plugin_info.get("Version") or plugin_info.get("version")
+                or package_info.get("versionStr") or package_info.get("Version") or ""
+            ).strip()
+            if name:
+                context["display_name"] = str(name).strip()
+            detail = str(
+                plugin_info.get("Description") or plugin_info.get("description")
+                or package_info.get("description") or package_info.get("Description")
+                or raw.get("Description") or ""
+            ).strip()
+        elif action in {"server_restart_required", "server_startup", "server_shutdown"}:
+            detail = str(raw.get("Description") or "").strip()
+        elif action in RECORDING_ACTIONS:
+            title = str(context.get("title") or "").strip()
+            if title and title != "未知媒体":
+                context["display_name"] = title
+            elif raw.get("Title"):
+                context["display_name"] = str(raw.get("Title") or "").strip()
+            detail = str(raw.get("Description") or "").strip()
+        elif action in {
+            "user_locked", "user_created", "user_deleted",
+            "user_password_changed", "user_policy_updated", "camera_uploaded",
+        }:
+            detail = str(raw.get("Description") or "").strip()
+        context["detail"] = detail
+        context["version"] = version
+
+    @classmethod
     def _base_context(cls, info: Any, action: str) -> Dict[str, Any]:
         raw = cls._raw_object(info)
         item = cls._raw_item(info)
-        session = raw.get("Session") if isinstance(raw.get("Session"), dict) else {}
+        session = raw.get("Session") if isinstance(raw.get("Session"), Mapping) else {}
+        device_info = raw.get("DeviceInfo") if isinstance(raw.get("DeviceInfo"), Mapping) else {}
+        timer_info = raw.get("TimerInfo") if isinstance(raw.get("TimerInfo"), Mapping) else {}
+        program_info = raw.get("ProgramInfo") if isinstance(raw.get("ProgramInfo"), Mapping) else {}
+        if not program_info and isinstance(timer_info.get("ProgramInfo"), Mapping):
+            program_info = timer_info["ProgramInfo"]
+        media_item = item or program_info
         raw_user = raw.get("User")
         raw_user_name = (
-            raw_user.get("Name") if isinstance(raw_user, dict)
+            raw_user.get("Name") if isinstance(raw_user, Mapping)
             else raw_user if isinstance(raw_user, str) else ""
         )
+        user_name = (
+            getattr(info, "user_name", None) or raw.get("NotificationUsername")
+            or raw.get("Username") or raw.get("UserName") or raw_user_name
+            or device_info.get("LastUserName") or ""
+        )
         title = (
-            item.get("SeriesName") or item.get("grandparentTitle") or raw.get("SeriesName")
-            or item.get("Name") or item.get("title") or raw.get("Name")
+            media_item.get("SeriesName") or media_item.get("grandparentTitle")
+            or raw.get("SeriesName")
+            or media_item.get("Name") or media_item.get("title") or raw.get("Name")
             or getattr(info, "item_name", None) or "未知媒体"
         )
-        year = item.get("ProductionYear") or raw.get("Year") or item.get("year") or ""
-        season = item.get("ParentIndexNumber", item.get("parentIndex"))
-        episode = item.get("IndexNumber", item.get("index"))
+        year = (
+            media_item.get("ProductionYear") or raw.get("Year")
+            or media_item.get("year") or ""
+        )
+        season = media_item.get("ParentIndexNumber", media_item.get("parentIndex"))
+        episode = media_item.get("IndexNumber", media_item.get("index"))
         season = season if season is not None else getattr(info, "season_id", None)
         episode = episode if episode is not None else getattr(info, "episode_id", None)
         season_episode = ""
@@ -859,21 +1224,22 @@ class MediaServerNotifyCore:
                 season_episode = f"S{int(season):02d}E{int(episode):02d}"
             except (TypeError, ValueError):
                 season_episode = f"S{season}E{episode}"
-            episode_name = item.get("Name") or item.get("title") or raw.get("Name")
+            episode_name = media_item.get("Name") or media_item.get("title") or raw.get("Name")
             if episode_name and str(episode_name) not in str(title):
                 season_episode += f" - {episode_name}"
         client = (
             getattr(info, "client", None) or raw.get("ClientName")
             or raw.get("Client") or session.get("Client")
-            or raw.get("App") or raw.get("AppName") or session.get("AppName") or ""
+            or raw.get("App") or raw.get("AppName") or session.get("AppName")
+            or device_info.get("AppName") or ""
         )
         device_name = (
             getattr(info, "device_name", None) or raw.get("DeviceName")
-            or session.get("DeviceName") or ""
+            or session.get("DeviceName") or device_info.get("Name") or ""
         )
         percentage = getattr(info, "percentage", None)
         if percentage in (None, ""):
-            percentage = cls._playback_percentage(raw, item)
+            percentage = cls._playback_percentage(raw, media_item)
         progress = ""
         if percentage is not None:
             try:
@@ -881,8 +1247,8 @@ class MediaServerNotifyCore:
             except (TypeError, ValueError):
                 progress = str(percentage)
         raw_server = raw.get("Server")
-        raw_server_name = raw_server.get("Name", "") if isinstance(raw_server, dict) else ""
-        return {
+        raw_server_name = raw_server.get("Name", "") if isinstance(raw_server, Mapping) else ""
+        context = {
             "_action": action,
             "channel": getattr(info, "channel", ""),
             "server": getattr(info, "server_name", "") or raw.get("ServerName") or raw_server_name,
@@ -897,13 +1263,10 @@ class MediaServerNotifyCore:
             "actors": "",
             # 宿主常截断 overview（如 Emby 仅保留 100 字），优先读取原始报文的完整简介。
             "overview": (
-                item.get("Overview") or raw.get("Overview") or item.get("summary")
-                or getattr(info, "overview", "") or ""
+                media_item.get("Overview") or raw.get("Overview")
+                or media_item.get("summary") or getattr(info, "overview", "") or ""
             ),
-            "user": (
-                getattr(info, "user_name", None) or raw.get("NotificationUsername")
-                or raw.get("Username") or raw.get("UserName") or raw_user_name or ""
-            ),
+            "user": user_name,
             "device": " · ".join(
                 value for value in (str(device_name).strip(), str(client).strip()) if value
             ),
@@ -911,22 +1274,27 @@ class MediaServerNotifyCore:
             "ip": (
                 getattr(info, "ip", None) or raw.get("RemoteEndPoint")
                 or session.get("RemoteEndPoint")
-                or raw.get("DeviceIP") or raw.get("DeviceIp") or ""
+                or raw.get("DeviceIP") or raw.get("DeviceIp")
+                or device_info.get("IpAddress") or ""
             ),
             "progress": progress,
+            "version": "",
+            "detail": "",
             "tmdb_url": "",
             "media_source": "",
             "media_id": "",
             "_image": getattr(info, "image_url", None),
             "_link": None,
         }
+        cls._apply_action_context(action, raw, context)
+        return context
 
     def _apply_local_image_fallback(self, info: Any, context: Dict[str, Any]) -> None:
         """现有远程封面缺失时，回退媒体服务器本地截图，避免通知卡片无图。"""
         if context.get("_image"):
             return
         action = str(context.get("_action") or "")
-        if action in {"auth_success", "auth_failed", "test"}:
+        if action not in MEDIA_ACTIONS:
             return
         context["_image"] = self._local_screenshot_image(info, context)
 
@@ -1051,10 +1419,17 @@ class MediaServerNotifyCore:
         ]
         if action.startswith("playback_"):
             parts.extend([session, context.get("user"), context.get("client"), context.get("device")])
+            if action == "playback_progress":
+                parts.append(context.get("progress"))
         elif action in {"auth_success", "auth_failed"}:
             parts.extend([
                 context.get("user"), context.get("ip"),
                 context.get("client"), context.get("device"), session,
+            ])
+        elif action in NON_MEDIA_ACTIONS:
+            parts.extend([
+                context.get("display_name"), context.get("detail"),
+                context.get("version"), context.get("user"),
             ])
         return "|".join(str(part or "") for part in parts)
 
@@ -1149,8 +1524,8 @@ class MediaServerNotifyCore:
                 return
             renderer = self._renderer
         title, body = renderer.render(action, context)
-        # 登录和测试通知不属于媒体卡片，不附带 TMDB 跳转。
-        if action in {"auth_success", "auth_failed", "test"}:
+        # 账号、系统、录制等非媒体通知不附带 TMDB 跳转。
+        if action not in MEDIA_ACTIONS:
             context["_link"] = None
         else:
             # MoviePilot 的 link 会让整张消息卡片可点击；优先跳转 TMDB。
@@ -1187,10 +1562,30 @@ class MediaServerNotifyCore:
             "ip": "192.0.2.1 中国 上海",
             "progress": "36%", "tmdb_url": "https://www.themoviedb.org/movie/1",
             "media_source": "themoviedb", "media_id": "1", "file_count": "3",
-            "library": "电影库",
+            "library": "电影库", "version": "1.0.0",
+            "detail": "这是一段用于检查系统、插件、任务或外部通知排版的示例详情。",
             "_image": "https://image.tmdb.org/t/p/w500/1E5baAaEse26fej7uHcjOgEE2t2.jpg",
             "_link": None,
         }
+        if action in NON_MEDIA_ACTIONS:
+            sample["_image"] = None
+            sample["tmdb_url"] = ""
+            sample["display_name"] = {
+                "plugin_installed": "示例插件",
+                "plugin_updated": "示例插件",
+                "plugin_uninstalled": "示例插件",
+                "plugin_failed": "示例插件",
+                "system_update_available": "Emby Server",
+                "system_updated": "Emby Server",
+                "task_completed": "示例任务",
+                "task_failed": "示例任务",
+                "external_notification": "示例外部通知",
+                "recording_scheduled": "示例节目",
+                "recording_started": "示例节目",
+                "recording_completed": "示例节目",
+                "recording_cancelled": "示例节目",
+                "recording_failed": "示例节目",
+            }.get(action, "")
         self._send_context(action, sample)
 
     def _quiesce(self, flush: Optional[bool] = None) -> bool:

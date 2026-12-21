@@ -4,8 +4,8 @@
 
 ## 版本
 
-- MoviePilot V2：`2.1.8`
-- MoviePilot V3：`3.3.2`
+- MoviePilot V2：`2.2.0`
+- MoviePilot V3：`3.4.0`
 - 插件 ID：`MediaServerNotifyPro`
 - MoviePilot 通知类型固定为“媒体服务器”，消息渠道遵循 MoviePilot 全局设置。
 
@@ -59,9 +59,22 @@
 
 ## Webhook 适配
 
-- 兼容 Emby 与 Jellyfin 的 Webhook 事件命名差异，例如 `playback.start`/`PlaybackStart`、`playback.pause`/`PlaybackPause`、`playback.unpause`/`PlaybackUnpause`、`library.new`/`ItemAdded`、`user.authenticated`/`AuthenticationSuccess`、`item.markplayed`/`ItemMarkPlayed` 等；
+已覆盖 Emby 4.7/4.9/4.10、Jellyfin 与 Plex 常见 Webhook 事件，并把各类事件接入为可独立开关的通知类型：
+
+- 媒体库：入库（`library.new`/`ItemAdded`，兼容 `library.new.music`）、媒体更新（`library.updated`/`metadata.update`/`image.update`）、删除（`library.deleted`/`ItemDeleted`）；
+- 播放与标记：开始播放、暂停、继续、停止、播放进度（`playback.progress`）、标记已看/未看（`item.markplayed`/`item.markunplayed`）、收藏变化（`item.rate`，Emby 中实际为收藏/取消收藏）；
+- 账号与安全：登录成功/失败、用户锁定（`user.lockedout`/`user.locked`）、用户创建/删除（`user.created`/`user.deleted`）、密码修改（`user.passwordchanged`）、策略更新（`user.policyupdated`）；
+- 系统与插件：发现新版本（`system.updateavailable`）、服务器已更新（`system.updated`）、需要重启（`system.serverrestartrequired`/`system.restartrequired`/`PendingRestart`）、服务器启动/关闭（`system.serverstartup`/`system.shuttingdown`）、计划任务完成/失败（`scheduledtasks.completed`/`failed`）、插件安装/更新/卸载/安装失败（`plugin.*`/`plugins.plugininstalled`）；
+- 录制与外部：Live TV 录制计划、开始、完成、取消、失败（`recording.*` 并兼容旧版 `livetv.*` 事件名）、外部通知（`external.externalnotification`/`external.notification`）、相机上传（`device.cameraimageuploaded`/`camera.imageuploaded`）；
+- 调试：`system.webhooktest` / `system.notificationtest`。
+
+补充规则：
+
+- 未列入默认启用的系统、插件、任务、录制与账号生命周期事件可在配置页按需开启；`playback.progress` 默认关闭，避免高频进度更新造成刷屏。
 - Emby 同一剧集的分集事件共用 `SeriesId`，去重键会并入原始条目 ID 与季集号，连续入库多集时不会互相覆盖，聚合数量准确；
-- 同时兼容 Emby 嵌套 `Item`、`Session`、`PlaybackInfo` 报文与 Jellyfin 扁平报文；Webhook 缺少播放进度或宿主截断剧情简介时，优先从原始报文补全完整简介与播放进度、设备、用户和 IP；
+- 同时兼容 Emby 嵌套 `Item`、`Session`、`PlaybackInfo`、`DeviceInfo`、`PluginInfo`、`PackageVersionInfo`、`TimerInfo`/`ProgramInfo` 报文与 Jellyfin 扁平报文；Webhook 缺少播放进度或宿主截断剧情简介时优先从原始报文补全完整简介、进度、设备、用户和 IP；登录失败可从 `DeviceInfo` 提取用户名、设备与 IP；
+- 新增“版本”和“详情”字段，供系统更新、插件、任务、录制与外部通知展示版本号与说明；配置页预览已覆盖所有通知类型；
+- 配置版本升级到 3：旧版“已标记”拆分为收藏变化、标记已看与标记未看后，会自动保留并补齐原先启用的通知类型；
 - 剧集分集在 TMDB 没有剧照时先回退剧集背景图，仍无图片时再使用上节的 Emby/Jellyfin 本地截图。
 
 ## 媒体服务器筛选

@@ -1,7 +1,18 @@
 export const previewActionIcons = {
-  library_added: '📂', library_deleted: '🗑️', playback_started: '▶️',
-  playback_stopped: '⏹️', playback_paused: '⏸️', playback_resumed: '▶️',
-  auth_success: '🔐', auth_failed: '⚠️', rated: '⭐', test: '🧪',
+  library_added: '📂', library_updated: '🔄', library_deleted: '🗑️',
+  playback_started: '▶️', playback_progress: '📈', playback_paused: '⏸️',
+  playback_resumed: '▶️', playback_stopped: '⏹️',
+  mark_played: '✅', mark_unplayed: '↩️', rated: '❤️',
+  auth_success: '🔐', auth_failed: '⚠️',
+  user_locked: '🔒', user_created: '👤', user_deleted: '🚫',
+  user_password_changed: '🔑', user_policy_updated: '📋',
+  system_update_available: '📦', system_updated: '🆙', server_restart_required: '🔃',
+  server_startup: '🚀', server_shutdown: '🛑',
+  task_completed: '🏁', task_failed: '❌',
+  plugin_installed: '🧩', plugin_updated: '⬆️', plugin_uninstalled: '🧹', plugin_failed: '❗',
+  recording_scheduled: '📅', recording_started: '🔴', recording_completed: '🎞️',
+  recording_cancelled: '✖️', recording_failed: '❗',
+  external_notification: '📨', camera_uploaded: '📷', test: '🧪',
 }
 
 export const previewFieldMeta = {
@@ -17,6 +28,8 @@ export const previewFieldMeta = {
   ip: { label: 'IP', icon: '🌐' },
   time: { label: '时间', icon: '🕐' },
   overview: { label: '剧情简介', icon: '📖', block: true },
+  version: { label: '版本', icon: '🏷️' },
+  detail: { label: '详情', icon: '📝', block: true },
 }
 
 const mediaExample = {
@@ -44,6 +57,8 @@ export function createPreviewSample() {
       ip: '66.66.66.66 本地局域网',
       time: '2026-09-23 15:06:26',
       overview: media.overview,
+      version: '4.8.2',
+      detail: '这是一段用于检查系统、插件、任务、录制或外部通知排版的示例详情。',
     },
   }
 }
